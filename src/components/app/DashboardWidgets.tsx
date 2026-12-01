@@ -60,11 +60,9 @@ export function DashboardWidgets({ widgets }: { widgets: DashboardWidget[] }) {
     } catch { setStatus('Could not save your layout. Browser storage may be unavailable; try again.'); }
   }
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
-      <div><span className="text-sm font-medium">Your dashboard</span><p className="text-xs text-muted-foreground">{editing ? `${visible.length} visible widgets · browser-only preferences` : 'Sample operational figures · project health reflects session records'}</p></div>
-      <div className="flex flex-wrap gap-2">
-        {editing ? <><Button variant="ghost" size="icon-sm" aria-label="Reset dashboard layout" title="Reset to default" onClick={() => setLayout(defaultLayout())}><RotateCcw /></Button><Button variant="outline" size="sm" onClick={() => { setLayout(saved); setEditing(false); setStatus(''); }}><X /> Cancel</Button><Button size="sm" onClick={save}><Check /> Save layout</Button></> : <Button variant="outline" size="sm" disabled={!storageKey} onClick={() => { setEditing(true); setStatus(''); }}><LayoutDashboard /> Edit dashboard</Button>}
-      </div>
+    <div className="-mt-2 flex flex-wrap items-center justify-end gap-2">
+      {editing && <p className="mr-auto text-xs text-muted-foreground">{visible.length} visible widgets · browser-only preferences</p>}
+      {editing ? <><Button variant="ghost" size="icon-sm" aria-label="Reset dashboard layout" title="Reset to default" onClick={() => setLayout(defaultLayout())}><RotateCcw /></Button><Button variant="outline" size="sm" onClick={() => { setLayout(saved); setEditing(false); setStatus(''); }}><X /> Cancel</Button><Button size="sm" onClick={save}><Check /> Save layout</Button></> : <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" disabled={!storageKey} onClick={() => { setEditing(true); setStatus(''); }}><LayoutDashboard className="size-3.5" /> Edit dashboard</Button>}
     </div>
     {editing && layout.hidden.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Hidden widgets">{layout.hidden.map(id => <Button key={id} variant="outline" size="sm" onClick={() => setLayout(current => ({ ...current, hidden: current.hidden.filter(item => item !== id) }))}><Eye />{widgets.find(widget => widget.id === id)?.title}</Button>)}</div>}
     <p role="status" className={cn('text-xs text-muted-foreground', !status && 'sr-only')}>{status}</p>

@@ -6,7 +6,6 @@ import {
   GlobalSearch,
   QuickAdd,
   Notifications,
-  RolePreview,
 } from "@/components/platform/GlobalControls";
 import { usePlatform } from "@/components/platform/PlatformProvider";
 import mark from "@/assets/foresite-mark-transparent.png";
@@ -295,8 +294,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
           }
           searchPlaceholder={searchPlaceholder}
         />
-        <RolePreview />
         <main className="flex-1 px-4 py-6 lg:px-6 lg:py-8">
+          <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>
           {role === "Client" && pathname !== "/app/client-portal" ? null : (children ?? <Outlet />)}
         </main>
       </div>
