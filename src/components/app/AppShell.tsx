@@ -145,6 +145,31 @@ function UserCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Briefly counts headline figures up from zero when a page opens; text-only, so records are untouched. */
+function useCountUp(pathname: string) {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const timer = window.setTimeout(() => {
+      const items = Array.from(document.querySelectorAll<HTMLElement>("main .text-2xl, main .text-3xl"))
+        .filter(el => el.childNodes.length === 1 && el.firstChild?.nodeType === 3 && /^[^\d]{0,2}\d[\d,]*(\.\d+)?[^\d]{0,4}$/.test(el.textContent?.trim() ?? ""))
+        .map(el => { const text = el.textContent!.trim(); const m = text.match(/\d[\d,]*(\.\d+)?/)!; return { el, text, m: m[0], value: parseFloat(m[0].replace(/,/g, "")), dec: (m[1] ?? "").length - (m[1] ? 1 : 0) }; });
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / 700), e = 1 - Math.pow(1 - t, 3);
+        for (const i of items) {
+          const node = i.el.firstChild; if (!i.el.isConnected || !node || node.nodeType !== 3) continue;
+          const n = (i.value * e).toLocaleString("en-AU", { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec });
+          node.nodeValue = t === 1 ? i.text : i.text.replace(i.m, n);
+        }
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }, 60);
+    return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [pathname]);
+}
+
 function TopBar({
   crumb,
   searchPlaceholder,
@@ -155,12 +180,19 @@ function TopBar({
   actions?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { role } = usePlatform();
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useCountUp(pathname);
   const clientSurface = pathname === "/app/client-portal" || role === "Client";
 
   return (
-    <header className="sticky top-0 z-40 grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-b-2xl border-b border-border bg-background/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:rounded-none lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:px-6">
+    <header data-scrolled={scrolled ? "true" : "false"} className="app-topbar sticky top-0 z-40 grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-b-2xl border-b border-border bg-background/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:rounded-none lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild className="lg:hidden">
