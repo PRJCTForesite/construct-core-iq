@@ -63,6 +63,7 @@ export function ProgramWalkthrough({ scope, steps, replay, onClose, pageGuide = 
   function finish() {
     seen.current = [...new Set([...seen.current, ...queue.map(step => step.id), ...(pageGuide ? ['__finished__'] : [])])];
     try { localStorage.setItem(key.current, JSON.stringify(seen.current)); } catch { /* Browser-only preference. */ }
+    window.dispatchEvent(new CustomEvent('foresite:walkthrough-finished', { detail: scope }));
     close();
   }
   return createPortal(<div ref={tip} role="dialog" aria-modal="false" aria-label="Program walkthrough" style={{ ...position, position: container === document.body ? 'fixed' : 'absolute', visibility: position ? 'visible' : 'hidden' }} className="z-[70] rounded-lg border border-azure/40 bg-card p-4 text-card-foreground shadow-raised">

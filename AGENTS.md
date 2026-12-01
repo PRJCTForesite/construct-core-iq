@@ -43,3 +43,5 @@
 - Keep appearance preference in a browser-safe theme module with a pre-paint root script; components only toggle the root dark class so semantic tokens stay the single colour source.
 - Gate one-click beta entry behind server functions comparing a secret passcode and issuing a signed, expiring device token; the public login never renders the shortcut and the workspace stays demo-only.
 - Prefer container-query card layouts over horizontal scroll wrappers for wide data views; pages scroll vertically only and overflow scrolls inside widgets.
+- App sidebar collapses to icons only after the dashboard page tour is finished; hover expands it as an overlay and a click on the pane toggles an account-scoped pinned preference — keeps the tour readable while giving returning users more room.
+- Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch) layered over semantic tokens, so translucency never introduces new colour sources.
