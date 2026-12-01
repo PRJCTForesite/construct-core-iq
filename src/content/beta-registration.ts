@@ -26,6 +26,7 @@ export const betaApplicationSchema = z.object({
   comments: z.string().trim().max(2000).default(''),
   enquiry: z.enum(['sales', 'demo', 'advisory', 'beta']).default('beta'),
   service: z.string().trim().max(120).default(''),
+  consent: z.boolean().refine(value => value, 'You must agree to the Terms of Service and Privacy Policy'),
 });
 export type BetaApplication = z.infer<typeof betaApplicationSchema>;
 
@@ -33,5 +34,6 @@ export function applicationFromForm(form: FormData, enquiry: BetaApplication['en
   return betaApplicationSchema.safeParse({
     ...Object.fromEntries(['name', 'company', 'email', 'phone', 'state', 'role', 'size', 'projects', 'tools', 'source', 'comments'].map(key => [key, form.get(key) ?? ''])),
     sectors: form.getAll('sectors'), painPoints: form.getAll('painPoints'), enquiry, service,
+    consent: form.get('consent') === 'on',
   });
 }

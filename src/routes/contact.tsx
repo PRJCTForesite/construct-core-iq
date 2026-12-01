@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail, Phone, CheckCircle2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Section } from "@/components/site/Section";
@@ -48,6 +48,7 @@ function ContactPage() {
       'Current tools': data.tools, 'Pain points': data.painPoints.join(', '),
       'Heard about Foresite': data.source, Comments: data.comments,
       'Enquiry type': data.enquiry, 'Advisory service': data.service,
+      'Terms and Privacy Policy': data.consent ? 'Accepted — 1 December 2026' : '',
     };
     const subject = `Foresite ${label} — ${data.company}`;
     const mailBody = Object.entries(fields).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -94,6 +95,13 @@ function ContactPage() {
         <fieldset className="border-t border-border pt-7"><legend className="pr-3 text-lg font-semibold">Biggest pain points right now</legend><p className="mb-4 text-sm text-muted-foreground">Select up to three</p><div className="space-y-3">{PAIN_POINTS.map(value => <label key={value} className="flex items-start gap-2 text-sm text-secondary-foreground"><input className="mt-1 accent-azure" type="checkbox" name="painPoints" value={value} checked={painPoints.includes(value)} disabled={painPoints.length >= 3 && !painPoints.includes(value)} onChange={e => setPainPoints(previous => e.target.checked ? [...previous, value] : previous.filter(item => item !== value))} />{value}</label>)}</div>{error('painPoints')}</fieldset>
         <div><Label htmlFor="source">How did you hear about Foresite?</Label><select id="source" name="source" className={selectClass} defaultValue=""><option value="">Select (optional)</option>{SOURCES.map(value => <option key={value}>{value}</option>)}</select>{error('source')}</div>
         <div><Label htmlFor="comments">Anything else you want us to know</Label><Textarea id="comments" name="comments" rows={5} maxLength={2000} className="mt-2" defaultValue={search.service ? `I would like to discuss ${search.service}.` : ''} />{error('comments')}</div>
+        <div>
+          <label htmlFor="consent" className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-secondary-foreground">
+            <input id="consent" name="consent" type="checkbox" required className="mt-1 size-4 shrink-0 accent-azure" aria-invalid={Boolean(errors['consent'])} aria-describedby={errors['consent'] ? 'consent-error' : undefined} />
+            <span>I have read and agree to the <Link to="/terms" className="font-medium text-azure underline underline-offset-4">Terms of Service</Link> and <Link to="/privacy" className="font-medium text-azure underline underline-offset-4">Privacy Policy</Link>, and consent to Foresite using these details to respond to my enquiry. <span className="text-destructive">*</span></span>
+          </label>
+          {error('consent')}
+        </div>
         {deliveryError && <div role="alert" className="space-y-3"><p className="text-sm text-destructive">{deliveryError}</p>{fallbackLink && <a href={fallbackLink} className="inline-block text-sm font-medium text-azure underline">Email my application to {CONTACT_EMAIL}</a>}</div>}
         <Button type="submit" size="lg" disabled={status === 'sending'} className="h-auto min-h-11 whitespace-normal">{status === 'sending' ? 'Submitting…' : 'Apply for Beta Access'}</Button>
         <p className="text-xs text-muted-foreground">Applications are forwarded to the Foresite team through FormSubmit.</p>

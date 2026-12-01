@@ -155,3 +155,9 @@
 - [x] Remove the appearance switch from the phone menus so it no longer overlaps the close button; keep it in every page header
 - [x] Soften the corners of the slide-out menus, menu links and top headers on phone and tablet
 - [x] Give every dashboard tile its own small (short figures, fits without cropping), medium and large (extra detail) view; checked on phone and desktop
+
+# Legal foundation
+- [x] Publish sole-trader Terms of Service and Privacy Policy with accurate analytics, hosting, form and account disclosures
+- [x] Require contact-form acceptance of the Terms and Privacy Policy and include that acceptance with the enquiry
+- [x] Add footer and sitemap discovery; verify legal pages and consent on desktop and mobile
+- [x] Add confirmed sole-trader ABN, Victorian governing law and end-of-period cancellation terms

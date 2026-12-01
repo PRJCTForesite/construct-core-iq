@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { betaApplicationSchema, CONTACT_EMAIL } from './beta-registration';
 
-const valid = { name: 'Test Builder', company: 'Example Construction', email: 'test@example.test', phone: '0437722552', state: 'VIC' };
+const valid = { name: 'Test Builder', company: 'Example Construction', email: 'test@example.test', phone: '0437722552', state: 'VIC', consent: true };
 describe('Beta application qualification', () => {
   it('directs enquiries to the corrected Microsoft 365 recipient', () => {
     expect(CONTACT_EMAIL).toBe('admin@foresiteos.com.au');
@@ -11,6 +11,9 @@ describe('Beta application qualification', () => {
   });
   it('allows optional qualification details to be omitted', () => {
     expect(betaApplicationSchema.safeParse(valid).success).toBe(true);
+  });
+  it('requires explicit acceptance of the Terms of Service and Privacy Policy', () => {
+    expect(betaApplicationSchema.safeParse({ ...valid, consent: false }).success).toBe(false);
   });
   it('accepts all eight Australian states and territories and rejects unknown states', () => {
     for (const state of ['VIC', 'NSW', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT']) expect(betaApplicationSchema.safeParse({ ...valid, state }).success).toBe(true);
