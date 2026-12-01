@@ -366,3 +366,11 @@
 }
 *:hover { scrollbar-color: color-mix(in oklch, currentColor 38%, transparent) transparent; }
 html { color: var(--foreground); }
+/* Widget cards fill their fixed slot; extra content scrolls inside. */
+.widget-content > * { min-height: 100%; }
+/* Anything opened on top (pop-overs, menus) softly blurs the page beneath it. */
+body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="menu"]) .app-canvas main,
+body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="menu"]) [data-testid="app-sidebar"] {
+  filter: blur(4px) saturate(90%); transition: filter 200ms;
+}
+.app-canvas main { transition: filter 200ms; }
