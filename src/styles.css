@@ -308,10 +308,10 @@
 .app-canvas {
   background-color: var(--surface);
   background-image:
-    radial-gradient(48rem 36rem at 8% 0%, color-mix(in oklch, var(--azure) 26%, transparent), transparent 70%),
-    radial-gradient(40rem 32rem at 92% 12%, color-mix(in oklch, var(--construction) 18%, transparent), transparent 70%),
-    radial-gradient(56rem 40rem at 55% 105%, color-mix(in oklch, var(--azure) 16%, transparent), transparent 70%),
-    radial-gradient(36rem 28rem at 30% 70%, color-mix(in oklch, var(--construction) 10%, transparent), transparent 70%);
+    radial-gradient(50rem 38rem at 6% -5%, color-mix(in oklch, #2563eb 22%, transparent), transparent 70%),
+    radial-gradient(42rem 32rem at 96% 8%, color-mix(in oklch, #334155 22%, transparent), transparent 70%),
+    radial-gradient(34rem 26rem at 80% 95%, color-mix(in oklch, #f97316 10%, transparent), transparent 70%),
+    radial-gradient(60rem 42rem at 40% 110%, color-mix(in oklch, #0f172a 14%, transparent), transparent 70%);
 }
 .glass-sidebar {
   background-color: color-mix(in oklch, var(--sidebar) 78%, transparent);
@@ -322,11 +322,17 @@
 .nav-active .icon-patch { background-color: var(--azure); color: var(--azure-foreground); }
 .nav-active .icon-patch::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  transform: translate(4px, 4px); background-color: rgb(2 6 23 / 0.45);
+  transform: translateY(3px); background-color: color-mix(in oklch, var(--azure) 45%, #0f172a);
 }
 .app-canvas main .bg-card {
   background-color: color-mix(in oklch, var(--card) 72%, transparent);
   border-color: color-mix(in oklch, white 30%, transparent);
-  box-shadow: none;
+  box-shadow: 0 1px 2px rgb(51 65 85 / 0.18), 0 10px 28px -6px rgb(51 65 85 / 0.32), 0 24px 48px -18px rgb(15 23 42 / 0.28);
+  transition: box-shadow 200ms, transform 200ms;
 }
+.app-canvas main .bg-card:hover {
+  box-shadow: 0 2px 4px rgb(51 65 85 / 0.2), 0 16px 36px -8px rgb(51 65 85 / 0.42), 0 30px 60px -20px rgb(37 99 235 / 0.22);
+}
+.dark .app-canvas main .bg-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55); }
 .dark .app-canvas main .bg-card { border-color: color-mix(in oklch, white 8%, transparent); }
+.app-canvas main .bg-card .bg-card, .app-canvas main .bg-card .bg-card:hover { box-shadow: none; }
