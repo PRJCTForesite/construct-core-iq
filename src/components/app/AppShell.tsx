@@ -31,6 +31,10 @@ import { WorkflowGuide } from './WorkflowGuide';
 import { authService } from '@/lib/services/authService';
 import { walkthroughKey } from '@/lib/walkthrough';
 import { preferenceKey } from '@/lib/workspace-preferences';
+import { inPreview } from '@/lib/preview-host';
+import { BETA_PREVIEW_KEY } from '@/content/onboarding';
+import { TEAM_ACCOUNT_EMAIL } from '@/lib/team-access';
+import { startDemoSession } from '@/lib/session';
 
 /** Sidebar collapses to icons once the dashboard tour is finished; a click on the pane pins it open. */
 function useSidebarMode() {
@@ -236,6 +240,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!hasSession()) {
+      // Lovable editor previews open straight into the mock workspace; the published site still requires sign-in.
+      if (inPreview()) {
+        window.sessionStorage.setItem(BETA_PREVIEW_KEY, "true");
+        startDemoSession(TEAM_ACCOUNT_EMAIL, false);
+        window.location.reload();
+        return;
+      }
       navigate({ to: "/login", replace: true });
     }
   }, [navigate, pathname]);

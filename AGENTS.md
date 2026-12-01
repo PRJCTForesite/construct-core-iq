@@ -45,3 +45,4 @@
 - Prefer container-query card layouts over horizontal scroll wrappers for wide data views; pages scroll vertically only and overflow scrolls inside widgets.
 - App sidebar collapses to icons only after the dashboard page tour is finished; hover expands it as an overlay and a click on the pane toggles an account-scoped pinned preference — keeps the tour readable while giving returning users more room.
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch) layered over semantic tokens, so translucency never introduces new colour sources.
+- Lovable editor previews (classified in src/lib/preview-host.ts) auto-start the mock demo session on /app, and the /login key icon is a hidden demo entry only on previews or verified team devices; published domains keep requiring sign-in.
