@@ -47,6 +47,6 @@
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active) over semantic tokens: translucent shadowless cards, no patches behind content icons, and the selected nav icon is solid with no shadow, top-level cards and dashboard widget frames carry layered slate shadows that lift on hover — avoids dulling the page.
 - Lovable editor previews (classified in src/lib/preview-host.ts) auto-start the mock demo session on /app, and the /login key icon is a hidden demo entry only on previews or verified team devices; published domains keep requiring sign-in.
 - Headline count-up rewrites only the existing text node so React keeps ownership; off for reduced motion.
-- Scrollbars are styled globally in styles.css with standard scrollbar-width/scrollbar-color only: thin, transparent track, thumb tinted from currentColor so it blends with each surface.
+- Global thin scrollbars in styles.css (standard properties only), currentColor-tinted thumb.
 - Open pop-overs/menus blur the app page via a :has() rule in styles.css; no per-component overlays.
-- Dashboard widget content up to 30% taller than its tile is shrunk to fit (FitToWidget zoom); only larger overflow scrolls — avoids scrollbars for a few clipped pixels.
+- Widget content ≤30% taller than its tile shrinks to fit (FitToWidget); larger overflow scrolls.
