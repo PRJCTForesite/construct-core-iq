@@ -365,3 +365,4 @@
   scrollbar-color: color-mix(in oklch, currentColor 22%, transparent) transparent;
 }
 *:hover { scrollbar-color: color-mix(in oklch, currentColor 38%, transparent) transparent; }
+html { color: var(--foreground); }
