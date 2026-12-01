@@ -358,3 +358,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .app-canvas button:not([disabled]):active { transform: translateY(1px) scale(0.98); }
 }
+
+/* Subtle scrollbars everywhere: thin, transparent track, thumb tinted from the surface's own text colour. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, currentColor 22%, transparent) transparent;
+}
+*:hover { scrollbar-color: color-mix(in oklch, currentColor 38%, transparent) transparent; }
