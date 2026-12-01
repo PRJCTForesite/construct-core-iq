@@ -28,40 +28,15 @@ import { hasSession, endDemoSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { previewPortal } from '@/lib/services/permissionsService';
 import { WorkflowGuide } from './WorkflowGuide';
-import { authService } from '@/lib/services/authService';
-import { walkthroughKey } from '@/lib/walkthrough';
-import { preferenceKey } from '@/lib/workspace-preferences';
 import { inPreview } from '@/lib/preview-host';
 import { BETA_PREVIEW_KEY } from '@/content/onboarding';
 import { TEAM_ACCOUNT_EMAIL } from '@/lib/team-access';
 import { startDemoSession } from '@/lib/session';
 
-/** Sidebar collapses to icons once the dashboard tour is finished; a click on the pane pins it open. */
+/** Sidebar always rests as icons and opens as an overlay while the cursor is over a nav item. */
 function useSidebarMode() {
-  const [tourDone, setTourDone] = useState(false);
-  const [pinned, setPinned] = useState(false);
   const [hover, setHover] = useState(false);
-  useEffect(() => {
-    const account = authService.getCurrentUser();
-    if (!account) return;
-    const read = () => {
-      try {
-        setTourDone((JSON.parse(localStorage.getItem(walkthroughKey(account.id, 'page:/app')) || '[]') as string[]).includes('__finished__'));
-        setPinned(localStorage.getItem(preferenceKey(account.id, 'sidebar-pinned')) === '1');
-      } catch { /* Browser-only preference. */ }
-    };
-    read();
-    window.addEventListener('foresite:walkthrough-finished', read);
-    return () => window.removeEventListener('foresite:walkthrough-finished', read);
-  }, []);
-  function togglePin() {
-    const next = !pinned;
-    setPinned(next);
-    const account = authService.getCurrentUser();
-    if (account) try { localStorage.setItem(preferenceKey(account.id, 'sidebar-pinned'), next ? '1' : '0'); } catch { /* Browser-only preference. */ }
-  }
-  const collapsible = tourDone && !pinned;
-  return { collapsible, compact: collapsible && !hover, pinned, setHover, togglePin };
+  return { collapsible: true, compact: !hover, pinned: false, setHover };
 }
 
 function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | undefined; compact?: boolean }) {
@@ -77,9 +52,9 @@ function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | 
             onClick={onNavigate}
             title={compact ? item.label : undefined}
             className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-            activeProps={{ className: "bg-sidebar-accent text-sidebar-foreground" }}
+            activeProps={{ className: "nav-active text-sidebar-foreground" }}
           >
-            <span className="icon-patch grid h-8 w-8 shrink-0 place-items-center rounded-lg">
+            <span className="icon-patch isolate grid h-8 w-8 shrink-0 place-items-center rounded-lg">
               <AppIcon name={item.icon} className="h-[1.05rem] w-[1.05rem]" />
             </span>
             <span className={cn("truncate", compact && "sr-only")}>{item.label}</span>
@@ -272,12 +247,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
           data-compact={sidebar.compact ? "true" : "false"}
           data-pinned={sidebar.pinned ? "true" : "false"}
           className={cn("fixed inset-y-0 left-0 z-50 transition-[width] duration-200", sidebar.compact ? "w-[4.25rem]" : "w-[17rem]", sidebar.collapsible && !sidebar.compact && "shadow-2xl")}
-          onMouseEnter={() => sidebar.setHover(true)}
+          onMouseOver={(event) => { if ((event.target as HTMLElement).closest("a,button")) sidebar.setHover(true); }}
           onMouseLeave={() => sidebar.setHover(false)}
-          onClick={(event) => {
-            if ((event.target as HTMLElement).closest("a,button,[role=menu]")) return;
-            sidebar.togglePin();
-          }}
         >
           <SidebarBody compact={sidebar.compact} />
         </div>

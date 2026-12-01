@@ -304,34 +304,29 @@
   .widget-content .space-y-3 > :not(:last-child), .widget-content .space-y-2\.5 > :not(:last-child) { margin-bottom: 0.5rem; }
 }
 
-/* Frosted depth: translucent surfaces over a soft ambient canvas, with darker patches under icons. */
+/* Frosted depth: soft colour fields behind translucent, shadowless surfaces; the selected item gets an offset darker twin. */
 .app-canvas {
   background-color: var(--surface);
   background-image:
-    radial-gradient(60rem 40rem at 10% -10%, color-mix(in oklch, var(--color-azure, #2563eb) 14%, transparent), transparent 70%),
-    radial-gradient(50rem 36rem at 100% 0%, color-mix(in oklch, #f97316 9%, transparent), transparent 70%),
-    radial-gradient(70rem 50rem at 50% 110%, color-mix(in oklch, #0f172a 10%, transparent), transparent 70%);
+    radial-gradient(48rem 36rem at 8% 0%, color-mix(in oklch, var(--azure) 26%, transparent), transparent 70%),
+    radial-gradient(40rem 32rem at 92% 12%, color-mix(in oklch, var(--construction) 18%, transparent), transparent 70%),
+    radial-gradient(56rem 40rem at 55% 105%, color-mix(in oklch, var(--azure) 16%, transparent), transparent 70%),
+    radial-gradient(36rem 28rem at 30% 70%, color-mix(in oklch, var(--construction) 10%, transparent), transparent 70%);
 }
 .glass-sidebar {
-  background-color: color-mix(in oklch, var(--sidebar) 82%, transparent);
-  background-image:
-    linear-gradient(160deg, color-mix(in oklch, white 7%, transparent), transparent 40%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
-  backdrop-filter: blur(18px) saturate(140%);
+  background-color: color-mix(in oklch, var(--sidebar) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(150%);
   border-right: 1px solid color-mix(in oklch, white 8%, transparent);
 }
-.icon-patch {
-  background-color: rgb(2 6 23 / 0.28);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(2 6 23 / 0.18);
+.icon-patch { position: relative; background-color: color-mix(in oklch, white 6%, transparent); }
+.nav-active .icon-patch { background-color: var(--azure); color: var(--azure-foreground); }
+.nav-active .icon-patch::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  transform: translate(4px, 4px); background-color: rgb(2 6 23 / 0.45);
 }
 .app-canvas main .bg-card {
-  background-color: color-mix(in oklch, var(--card) 88%, transparent);
+  background-color: color-mix(in oklch, var(--card) 72%, transparent);
+  border-color: color-mix(in oklch, white 30%, transparent);
+  box-shadow: none;
 }
-.app-canvas main .bg-card svg.lucide {
-  border-radius: 0.375rem;
-  box-shadow: 0 0 0 4px rgb(15 23 42 / 0.10);
-  background-color: rgb(15 23 42 / 0.10);
-}
-.app-canvas main .bg-card img {
-  box-shadow: 0 6px 18px rgb(15 23 42 / 0.22);
-}
+.dark .app-canvas main .bg-card { border-color: color-mix(in oklch, white 8%, transparent); }
