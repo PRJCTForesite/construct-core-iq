@@ -19,6 +19,7 @@
  */
 
 @theme inline {
+  --color-scrim: var(--scrim);
   --radius-sm: calc(var(--radius) - 3px);
   --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
@@ -109,6 +110,7 @@
   --border: oklch(0.923 0.011 255.5);
   --input: oklch(0.906 0.014 255.5);
   --ring: oklch(0.62 0.18 259);
+  --scrim: oklch(0.2 0.05 257 / 55%);
   --chart-1: oklch(0.62 0.18 259);
   --chart-2: oklch(0.705 0.187 47.6);
   --chart-3: oklch(0.372 0.034 259.7);
@@ -154,6 +156,7 @@
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.62 0.2 262.9);
+  --scrim: oklch(0.08 0.03 257 / 70%);
   --chart-1: oklch(0.62 0.2 262.9);
   --chart-2: oklch(0.73 0.18 47.6);
   --chart-3: oklch(0.7 0.03 256);
