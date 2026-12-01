@@ -293,12 +293,14 @@
 
 /* Dashboard widgets scroll vertically inside themselves, never sideways. */
 .widget-content { overflow-x: hidden; overflow-y: auto; }
+/* Content within 30% of the widget height is shrunk to fit instead of scrolling. */
+.widget-content.widget-fitted { overflow-y: hidden; }
 
 /* Phone dashboards: every size level is shorter and denser so most of the overview fits on one screen. */
 @media (max-width: 767px) {
-  .widget-content > section > header { padding: 0.5rem 0.75rem; }
-  .widget-content > section > header h2 { font-size: 0.8125rem; }
-  .widget-content > section > div:not(.p-0) { padding: 0.625rem 0.75rem; }
+  .widget-content > div > section > header { padding: 0.5rem 0.75rem; }
+  .widget-content > div > section > header h2 { font-size: 0.8125rem; }
+  .widget-content > div > section > div:not(.p-0) { padding: 0.625rem 0.75rem; }
   .widget-content .text-sm { font-size: 0.8125rem; line-height: 1.15rem; }
   .widget-content .p-3 { padding: 0.5rem 0.625rem; }
   .widget-content .space-y-3 > :not(:last-child), .widget-content .space-y-2\.5 > :not(:last-child) { margin-bottom: 0.5rem; }
@@ -367,7 +369,7 @@
 *:hover { scrollbar-color: color-mix(in oklch, currentColor 38%, transparent) transparent; }
 html { color: var(--foreground); }
 /* Widget cards fill their fixed slot; extra content scrolls inside. */
-.widget-content > * { min-height: 100%; }
+.widget-content > * > * { min-height: 100%; }
 /* Anything opened on top (pop-overs, menus) softly blurs the page beneath it. */
 body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="menu"]) .app-canvas main,
 body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="menu"]) [data-testid="app-sidebar"] {

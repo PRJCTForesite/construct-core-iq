@@ -49,3 +49,4 @@
 - Headline count-up rewrites only the existing text node so React keeps ownership; off for reduced motion.
 - Scrollbars are styled globally in styles.css with standard scrollbar-width/scrollbar-color only: thin, transparent track, thumb tinted from currentColor so it blends with each surface.
 - Open pop-overs/menus blur the app page via a :has() rule in styles.css; no per-component overlays.
+- Dashboard widget content up to 30% taller than its tile is shrunk to fit (FitToWidget zoom); only larger overflow scrolls — avoids scrollbars for a few clipped pixels.
