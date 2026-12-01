@@ -78,7 +78,6 @@ export function SiteFooter() {
             </li>
             <li><a className="break-all text-sm text-primary-foreground/80" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
             <li><a className="text-sm text-primary-foreground/80" href={CONTACT_PHONE_LINK}>{CONTACT_PHONE}</a></li>
-            <li><Link to="/login" className="text-xs text-primary-foreground/50">Developer / Beta Login</Link></li>
           </ul>
         </div>
       </div>

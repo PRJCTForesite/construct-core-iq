@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Mail, Phone, CheckCircle2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Section } from "@/components/site/Section";
@@ -102,7 +102,6 @@ function ContactPage() {
         <div className="flex gap-4"><Mail className="mt-1 size-5 shrink-0 text-azure" /><div><h2 className="text-sm font-semibold">Email</h2><a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 inline-block break-all text-base text-azure">{CONTACT_EMAIL}</a></div></div>
         <div className="flex gap-4"><Phone className="mt-1 size-5 shrink-0 text-azure" /><div><h2 className="text-sm font-semibold">Phone</h2><a href={CONTACT_PHONE_LINK} className="mt-2 inline-block text-base text-azure">{CONTACT_PHONE}</a></div></div>
         <p className="border-t border-border pt-5 text-sm leading-relaxed text-secondary-foreground">Demo requests usually get a response within one business day.</p>
-        <Link to="/login" className="inline-block text-xs text-muted-foreground">Developer / Beta Login</Link>
       </aside>
     </div></Section>
   </>;
