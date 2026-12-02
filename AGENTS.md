@@ -46,7 +46,7 @@
 - App sidebar always rests as icons and opens as an overlay only while the cursor is over a nav item; no pinned state — keeps maximum room without extra clicks.
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active) over semantic tokens: translucent shadowless cards, no patches behind content icons, and the selected nav icon is solid with no shadow, top-level cards and dashboard widget frames carry layered slate shadows that lift on hover — avoids dulling the page.
 - Lovable editor previews (classified in src/lib/preview-host.ts) auto-start the mock demo session on /app, and the /login key icon is a hidden demo entry only on previews or verified team devices; published domains keep requiring sign-in.
-- Headline count-up rewrites only the existing text node so React keeps ownership; off for reduced motion.
-- Global thin scrollbars in styles.css (standard properties only), currentColor-tinted thumb.
+- Count-up edits only the text node; off for reduced motion.
 - Open pop-overs/menus blur the app page via a :has() rule in styles.css; no per-component overlays.
 - Widget content ≤30% taller than its tile shrinks to fit (FitToWidget); larger overflow scrolls.
+- Dashboard widgets sit in relationship sections (apex, pillars, support); apex never folds, folds are account-scoped, drags stay in-section — clear hierarchy.
