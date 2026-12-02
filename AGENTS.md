@@ -47,6 +47,6 @@
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active) over semantic tokens: translucent shadowless cards, no patches behind content icons, and the selected nav icon is solid with no shadow, top-level cards and dashboard widget frames carry layered slate shadows that lift on hover — avoids dulling the page.
 - Lovable editor previews (classified in src/lib/preview-host.ts) auto-start the mock demo session on /app, and the /login key icon is a hidden demo entry only on previews or verified team devices; published domains keep requiring sign-in.
 - Count-up edits only the text node; off for reduced motion.
-- Open pop-overs/menus blur the app page via a :has() rule in styles.css; no per-component overlays.
+- Open pop-overs blur the page via one :has() rule in styles.css.
 - Widget content ≤30% taller than its tile shrinks to fit (FitToWidget); larger overflow scrolls.
-- Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — owner-customisable hierarchy without gaps.
+- Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — no gaps.
