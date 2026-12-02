@@ -376,3 +376,14 @@ body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper
   filter: blur(4px) saturate(90%); transition: filter 200ms;
 }
 .app-canvas main { transition: filter 200ms; }
+
+/* Dashboard tiles: spans from packRows (2 columns narrow, 4 wide) so rows end level. */
+.dash-tile { grid-column: span var(--c2) / span var(--c2); grid-row: span var(--r2) / span var(--r2); }
+@media (min-width: 80rem) { .dash-tile { grid-column: span var(--c4) / span var(--c4); grid-row: span var(--r4) / span var(--r4); } }
+/* Group shadow tinted to the group's title accent. */
+.group-glow-navy { --glow: var(--primary); }
+.group-glow-azure { --glow: var(--azure); }
+.group-glow-good { --glow: var(--chart-5); }
+.group-glow-orange { --glow: var(--construction); }
+.group-glow-slate { --glow: var(--muted-foreground); }
+[class*="group-glow-"] { box-shadow: 0 22px 44px -28px color-mix(in oklab, var(--glow) 55%, transparent), 0 4px 14px -6px color-mix(in oklab, var(--glow) 22%, transparent); }
