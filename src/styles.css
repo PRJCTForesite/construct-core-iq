@@ -387,3 +387,13 @@ body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper
 .group-glow-orange { --glow: var(--construction); }
 .group-glow-slate { --glow: var(--muted-foreground); }
 [class*="group-glow-"] { box-shadow: 0 22px 44px -28px color-mix(in oklab, var(--glow) 55%, transparent), 0 4px 14px -6px color-mix(in oklab, var(--glow) 22%, transparent); }
+
+/* Incremental loading: page sections and dashboard tiles fade in one after another. */
+@keyframes reveal-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-reveal > * > * { animation: reveal-up 320ms ease-out backwards; }
+.page-reveal > * > *:nth-child(2) { animation-delay: 60ms; }
+.page-reveal > * > *:nth-child(3) { animation-delay: 120ms; }
+.page-reveal > * > *:nth-child(4) { animation-delay: 180ms; }
+.page-reveal > * > *:nth-child(n+5) { animation-delay: 240ms; }
+.tile-reveal { animation: reveal-up 320ms ease-out backwards; }
+@media (prefers-reduced-motion: reduce) { .page-reveal > * > *, .tile-reveal { animation: none; } }

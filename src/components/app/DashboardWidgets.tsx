@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
@@ -24,14 +25,15 @@ const ACCENT: Record<GroupAccent, { bar: string; text: string; tint: string; lab
   slate: { bar: 'bg-muted-foreground', text: 'text-muted-foreground', tint: 'bg-muted/30 ring-border', label: 'Slate' },
 };
 const COLOURS: {id:WidgetColour; label:string; swatch:string}[] = [{id:'default',label:'White / default',swatch:'bg-card'}, {id:'navy',label:'Deep navy',swatch:'bg-primary'}, {id:'slate',label:'Slate',swatch:'bg-secondary-foreground'}, {id:'azure',label:'Azure blue',swatch:'bg-azure'}, {id:'orange',label:'Construction orange',swatch:'bg-construction'}];
-function SortableWidget({ widget, editing, options, onOptions, onHide, wide, narrow, groups, groupId, onMove }: { widget: DashboardWidget; editing: boolean; options: WidgetOptions; onOptions: (options: WidgetOptions) => void; onHide: () => void; wide: Placement | undefined; narrow: Placement | undefined; groups: DashboardGroup[]; groupId: string; onMove: (group: string) => void }) {
+function SortableWidget({ widget, editing, options, onOptions, onHide, wide, narrow, groups, groupId, onMove, ready = true, order = 0 }: { ready?: boolean; order?: number; widget: DashboardWidget; editing: boolean; options: WidgetOptions; onOptions: (options: WidgetOptions) => void; onHide: () => void; wide: Placement | undefined; narrow: Placement | undefined; groups: DashboardGroup[]; groupId: string; onMove: (group: string) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id, disabled: !editing });
   const size = options.size ?? (widget.size === 'wide' ? 'large' : widget.size === 'small' ? 'small' : 'medium');
   // Spans come from packRows so each row fills edge to edge and ends level (2 columns narrow, 4 wide).
   // A small tile stretched to a taller row shows its medium view instead of empty space.
   const shown: WidgetSize = size === 'small' && (wide?.rows ?? 1) > 1 ? 'medium' : size;
   const spans = { '--c2': narrow?.cols ?? 2, '--r2': narrow?.rows ?? 2, '--c4': wide?.cols ?? 2, '--r4': wide?.rows ?? 2 } as CSSProperties;
-  return <div ref={setNodeRef} style={{ ...spans, transform: CSS.Translate.toString(transform), transition }} data-widget={widget.id} data-size={size} data-colour={options.colour ?? 'default'} className={cn('dash-tile relative min-w-0', isDragging && 'z-30')}>
+  if (!ready) return <div style={spans} data-testid="widget-skeleton" aria-hidden="true" className="dash-tile relative min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4"><Skeleton className="h-3 w-1/3" /><Skeleton className="mt-3 h-6 w-1/2" /><Skeleton className="mt-3 h-3 w-3/4" /></div>;
+  return <div ref={setNodeRef} style={{ ...spans, animationDelay: `${Math.min(order, 12) * 55}ms`, transform: CSS.Translate.toString(transform), transition }} data-widget={widget.id} data-size={size} data-colour={options.colour ?? 'default'} className={cn('dash-tile tile-reveal relative min-w-0', isDragging && 'z-30')}>
     <div className={cn('relative h-full rounded-xl widget-preset', `widget-colour-${options.colour ?? 'default'}`, editing && 'outline outline-1 outline-azure/40', isDragging && 'shadow-raised ring-2 ring-azure')}>
       <div inert={editing || undefined} className={cn('h-full rounded-xl', editing && !isDragging && 'dashboard-widget-edit')}><FitToWidget className="widget-content h-full rounded-xl">{typeof widget.content === 'function' ? widget.content(shown) : widget.content}</FitToWidget></div>
       {editing && <>
@@ -68,9 +70,11 @@ export function DashboardWidgets({ widgets, sections = [] }: { widgets: Dashboar
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [storageKey, setStorageKey] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const [ready, setReady] = useState(false);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   useEffect(() => {
     const user = authService.getCurrentUser();
+    setReady(true);
     if (!user) return;
     const key = preferenceKey(user.id, 'dashboard'); setStorageKey(key);
     const folds = preferenceKey(user.id, 'dashboard-sections'); setSectionKey(folds);
@@ -94,7 +98,7 @@ export function DashboardWidgets({ widgets, sections = [] }: { widgets: Dashboar
     const sized = items.map(w => ({ id: w.id, size: sizeOf(w) }));
     const wide = packRows(sized, 4), narrow = packRows(sized, 2);
     return <SortableContext items={items.map(widget => widget.id)} strategy={() => null}>
-      <div className="dash-grid grid auto-rows-[6.5rem] md:auto-rows-[8rem] grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">{items.map(widget => <SortableWidget key={widget.id} widget={widget} editing={editing} wide={wide.find(p => p.id === widget.id)} narrow={narrow.find(p => p.id === widget.id)} groups={groups} groupId={groupOf(widget.id)} onMove={group => moveTo(widget.id, group)} options={layout.options?.[widget.id] ?? {}} onOptions={options => setLayout(current => ({...current,options:{...current.options,[widget.id]:options}}))} onHide={() => setLayout(current => ({ ...current, hidden: [...current.hidden, widget.id] }))} />)}</div>
+      <div className="dash-grid grid auto-rows-[6.5rem] md:auto-rows-[8rem] grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">{items.map((widget, index) => <SortableWidget key={widget.id} ready={ready} order={index} widget={widget} editing={editing} wide={wide.find(p => p.id === widget.id)} narrow={narrow.find(p => p.id === widget.id)} groups={groups} groupId={groupOf(widget.id)} onMove={group => moveTo(widget.id, group)} options={layout.options?.[widget.id] ?? {}} onOptions={options => setLayout(current => ({...current,options:{...current.options,[widget.id]:options}}))} onHide={() => setLayout(current => ({ ...current, hidden: [...current.hidden, widget.id] }))} />)}</div>
     </SortableContext>;
   };
   function save() {

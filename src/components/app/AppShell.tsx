@@ -296,7 +296,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         />
         <main className="flex-1 px-4 py-6 lg:px-6 lg:py-8">
           <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>
-          {role === "Client" && pathname !== "/app/client-portal" ? null : (children ?? <Outlet />)}
+          {role === "Client" && pathname !== "/app/client-portal" ? null : <div key={pathname} className="page-reveal">{children ?? <Outlet />}</div>}
         </main>
       </div>
     </div>
