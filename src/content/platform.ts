@@ -336,6 +336,11 @@ export const INITIAL_RECORDS: PlatformRecord[] = [
       },
     ),
   ),
+  row("Event", "Call Sarah about tile selection", { category: "Call", project: "Smith Residence", date: "2026-10-13", notes: "14:30", person: "Sarah Mitchell" }),
+  row("Event", "Message crew re: scaffold access", { category: "Message", project: "Riverside Apts", date: "2026-10-14", notes: "07:15", person: "Daniel Lee" }),
+  row("Event", "Email revised programme to client", { category: "Email", project: "Smith Residence", date: "2026-10-16", notes: "16:00", person: "James Hartley" }),
+  row("Event", "Frame inspection", { category: "Inspection", project: "Riverside Apts", date: "2026-10-22", notes: "10:00", person: "James Hartley", priority: "High" }),
+  row("Event", "Quarterly client walkthrough", { category: "Meeting", project: "Smith Residence", date: "2026-12-04", notes: "11:00", person: "James Hartley" }),
 ];
 export const money = (n: number) =>
   new Intl.NumberFormat("en-AU", {

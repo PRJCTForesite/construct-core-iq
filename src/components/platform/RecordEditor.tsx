@@ -204,6 +204,9 @@ export function RecordEditor() {
                 "Trade Booking",
                 "Delivery",
                 "Permit Expiration",
+                "Call",
+                "Message",
+                "Email",
               ]}
               onChange={(v) => update("category", v)}
             /></div>
