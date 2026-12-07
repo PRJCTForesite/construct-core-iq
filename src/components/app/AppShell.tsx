@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Menu, Plus, Search, Sparkles, LogOut } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   GlobalSearch,
@@ -35,7 +35,25 @@ import { startDemoSession } from '@/lib/session';
 /** Sidebar always rests as icons and opens as an overlay while the cursor is over a nav item. */
 function useSidebarMode() {
   const [hover, setHover] = useState(false);
-  return { collapsible: true, compact: !hover, pinned: false, setHover };
+  const dismissed = useRef(false);
+
+  const enter = useCallback(() => {
+    if (dismissed.current) return;
+    setHover(true);
+  }, []);
+
+  const leave = useCallback(() => {
+    dismissed.current = false;
+    setHover(false);
+  }, []);
+
+  /** Selecting a page shuts the open sidebar and keeps it shut until the cursor leaves and returns. */
+  const dismiss = useCallback(() => {
+    dismissed.current = true;
+    setHover(false);
+  }, []);
+
+  return { collapsible: true, compact: !hover, pinned: false, enter, leave, dismiss };
 }
 
 function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | undefined; compact?: boolean }) {
@@ -199,7 +217,7 @@ function TopBar({
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[17rem] overflow-hidden border-sidebar-border bg-sidebar p-0 [&>button]:text-sidebar-foreground">
+          <SheetContent side="left" className="w-[17rem] overflow-hidden border-sidebar-border bg-sidebar p-0 data-[state=closed]:duration-150 [&>button]:text-sidebar-foreground">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SidebarBody onNavigate={() => setOpen(false)} />
           </SheetContent>
@@ -272,16 +290,16 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="app-canvas flex min-h-screen">
-      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", sidebar.collapsible ? "w-[4.25rem]" : "w-[17rem]")}>
+      <aside className={cn("hidden shrink-0 transition-[width] duration-[120ms] ease-out lg:block", sidebar.collapsible ? "w-[4.25rem]" : "w-[17rem]")}>
         <div
           data-testid="app-sidebar"
           data-compact={sidebar.compact ? "true" : "false"}
           data-pinned={sidebar.pinned ? "true" : "false"}
-          className={cn("fixed inset-y-0 left-0 z-50 transition-[width] duration-200", sidebar.compact ? "w-[4.25rem]" : "w-[17rem]", sidebar.collapsible && !sidebar.compact && "shadow-2xl")}
-          onMouseOver={(event) => { if ((event.target as HTMLElement).closest("a,button")) sidebar.setHover(true); }}
-          onMouseLeave={() => sidebar.setHover(false)}
+          className={cn("fixed inset-y-0 left-0 z-50 transition-[width] duration-[120ms] ease-out", sidebar.compact ? "w-[4.25rem]" : "w-[17rem]", sidebar.collapsible && !sidebar.compact && "shadow-2xl")}
+          onMouseOver={(event) => { if ((event.target as HTMLElement).closest("a,button")) sidebar.enter(); }}
+          onMouseLeave={sidebar.leave}
         >
-          <SidebarBody compact={sidebar.compact} />
+          <SidebarBody compact={sidebar.compact} onNavigate={sidebar.dismiss} />
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
