@@ -27,12 +27,9 @@ export function scrollToId(id: string) {
 
 export function DashboardDemo() {
   return (
-    <section id="live-demo" aria-label="Live Foresite dashboard with sample data" className="snap-section relative flex h-[calc(100svh-4rem)] min-h-[34rem] flex-col bg-linear-to-br from-azure/10 via-background to-construction/10 px-3 pb-14 pt-12 sm:px-6">
-      <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to the top" className="absolute left-1/2 top-2 grid size-8 -translate-x-1/2 place-items-center rounded-full border border-border bg-card/80 text-muted-foreground shadow-sm backdrop-blur transition hover:text-azure">
-        <ArrowUp className="size-4" />
-      </button>
+    <section id="live-demo" aria-label="Live Foresite dashboard with sample data" className="snap-section relative flex h-[calc(100svh-4rem)] min-h-[30rem] flex-col bg-background">
 
-      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
+      <div className="flex min-h-0 w-full flex-1 overflow-hidden">
         {/* Sidebar */}
         <aside className="glass-sidebar hidden w-16 shrink-0 flex-col items-center gap-2 border-r border-border py-3 sm:flex" aria-hidden>
           <img src={mark} alt="" className="mb-2 size-9" />
@@ -45,7 +42,8 @@ export function DashboardDemo() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar */}
-          <div className="flex items-center gap-3 border-b border-border bg-card/70 px-4 py-2.5" aria-hidden>
+          <div className="flex items-center gap-3 border-b border-border bg-card/70 px-4 py-2.5">
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to the top" className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background text-muted-foreground transition hover:text-azure"><ArrowUp className="size-4" /></button>
             <p className="shrink-0 text-sm font-semibold text-foreground">Dashboard <span className="hidden font-normal text-muted-foreground md:inline">/ Command Center</span></p>
             <div className="hidden min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground md:flex"><Search className="size-4" />Search projects, tasks, documents…</div>
             <div className="ml-auto flex items-center gap-2 text-muted-foreground">
@@ -79,7 +77,7 @@ export function DashboardDemo() {
         </div>
       </div>
 
-      <button type="button" onClick={() => scrollToId("why-foresite")} className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm backdrop-blur transition hover:text-azure">
+      <button type="button" onClick={() => scrollToId("why-foresite")} className="flex shrink-0 items-center justify-center gap-1.5 border-t border-border bg-card/80 py-2 text-sm font-semibold text-foreground transition hover:text-azure">
         Why Foresite? <ArrowDown className="size-4" />
       </button>
     </section>

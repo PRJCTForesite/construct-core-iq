@@ -4,7 +4,6 @@ import {
 } from "lucide-react";
 
 import { Section, SectionHeading } from "@/components/site/Section";
-import { PlatformShowcase } from "@/components/site/v2/PlatformShowcase";
 import { DeviceHero } from "@/components/site/v3/DeviceHero";
 import { DashboardDemo } from "@/components/site/v3/DashboardDemo";
 import { WhyForesite } from "@/components/site/v3/WhyForesite";
@@ -47,20 +46,7 @@ function CTAButtons({ light }: { light?: boolean }) {
 
 const BENEFITS = ["Reduced Administrative Work", "Improved Communication", "Greater Transparency", "Complete Traceability", "Faster Decisions", "Higher Client Confidence"];
 
-const VALUE_CARDS = [
-  { title: "Trade Control", icon: HardHat, tone: "bg-azure/10 text-azure", description: "Assign work. Track completion. Monitor compliance. Reduce subcontractor delays." },
-  { title: "Financial Visibility", icon: Wallet, tone: "bg-health-good/10 text-health-good", description: "Manage variations, costs and project performance with confidence." },
-  { title: "Defects & Evidence", icon: ShieldCheck, tone: "bg-construction/15 text-construction", description: "Capture photos, defects, approvals and project records from one place." },
-  { title: "Client Decisions", icon: ClipboardCheck, tone: "bg-azure/10 text-azure", description: "Reduce selection delays and approval bottlenecks with a dedicated client experience." },
-  { title: "Project Health", icon: Activity, tone: "bg-health-good/10 text-health-good", description: "Identify risks early and keep projects moving." },
-];
 
-const BUILDER_PROBLEMS = [
-  { title: "Subcontractor Delays", icon: HardHat, outcome: "Keep trades accountable and work coordinated.", solutions: ["Trade Portal", "Task Management", "Trade Directory", "Upcoming Works"] },
-  { title: "Cashflow Pressure", icon: Wallet, outcome: "See variations, costs and project performance together.", solutions: ["Project Visibility", "Variations", "Financial Tracking", "Project Health"] },
-  { title: "Client Approval Delays", icon: ClipboardCheck, outcome: "Keep selections and decisions moving, without chasing emails.", solutions: ["Client Portal", "Selections", "Approvals", "Updates"] },
-  { title: "Defects and Warranty Exposure", icon: ShieldCheck, outcome: "Keep evidence and rectification history connected to the job.", solutions: ["Defect Management", "Photo Evidence", "Audit History", "Rectification Tracking"] },
-];
 
 const MODULE_GROUPS = [
   { title: "Project Delivery", items: ["Projects", "Tasks", "Programme Tracking", "Project Health"] },
@@ -70,10 +56,6 @@ const MODULE_GROUPS = [
   { title: "People & Permissions", items: ["Owner Workspace", "Client Portal", "Trade Portal", "Users & Permissions"] },
 ];
 
-const HEALTH = [
-  { label: "Schedule Health", value: 82 }, { label: "Financial Health", value: 91 }, { label: "Communication Health", value: 74 },
-  { label: "Defect Health", value: 68 }, { label: "Delivery Health", value: 86 },
-];
 
 const AI_EXAMPLES = ["Project Risks", "Forecasting", "Document Summaries", "Communication Summaries", "Recommended Actions", "Trade Recommendations"];
 const INDUSTRIES = ["Residential Builders", "Commercial Builders", "Civil Contractors", "Subcontractors", "Project Management Firms"];
@@ -91,38 +73,6 @@ function HomePage() {
       <DeviceHero />
       <DashboardDemo />
       <WhyForesite />
-
-      <section className="border-b border-border bg-background py-8" aria-label="Construction business outcomes">
-        <div className="container-page grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {VALUE_CARDS.map(({ title, icon: Icon, tone, description }) => (
-            <article key={title} className="rounded-lg border border-border bg-card p-5">
-              <div className={`mb-4 grid size-10 place-items-center rounded-md ${tone}`}><Icon className="size-5" /></div>
-              <h2 className="text-base font-semibold text-foreground">{title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <Section>
-        <SectionHeading eyebrow="Less chasing. More control." title="Built Around The Problems Builders Actually Face." />
-        <div className="mt-9 divide-y divide-border border-y border-border">
-          {BUILDER_PROBLEMS.map(({ title, icon: Icon, outcome, solutions }) => (
-            <div key={title} className="grid gap-5 py-7 md:grid-cols-[1fr_1.4fr] md:gap-10">
-              <div className="flex items-start gap-3"><Icon className="mt-1 size-5 shrink-0 text-construction" /><div><h3 className="text-lg font-semibold text-foreground">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{outcome}</p></div></div>
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-3 self-center">{solutions.map((solution) => <li key={solution} className="flex items-center gap-2 text-sm font-medium text-secondary-foreground"><Check className="size-4 shrink-0 text-azure" />{solution}</li>)}</ul>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* Showcase */}
-      <Section>
-        <div className="text-center">
-          <SectionHeading align="center" eyebrow="Interactive platform showcase" title="One Platform. Multiple Experiences." description="Foresite adapts to every stakeholder while maintaining one connected source of truth." />
-        </div>
-        <div className="mt-10"><PlatformShowcase /></div>
-      </Section>
 
       {/* Ecosystem */}
       <Section tone="navy">
@@ -162,24 +112,6 @@ function HomePage() {
           ))}
         </div>
         <div className="mt-6"><Link to="/features" className="inline-flex items-center gap-1 text-sm font-semibold text-azure">Explore all features <ArrowRight className="size-4" /></Link></div>
-      </Section>
-
-      {/* Health */}
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-          <SectionHeading eyebrow="Project health" title="Know Project Health Before Problems Become Claims." description="Foresite identifies risks early so action can be taken before issues become delays, disputes or additional costs." />
-          <div className="rounded-xl border border-border bg-card p-6 shadow-[var(--shadow-panel)]">
-            {HEALTH.map((h) => (
-              <div key={h.label} className="mb-3">
-                <div className="flex justify-between text-sm"><span className="text-foreground">{h.label}</span><span className="font-semibold text-foreground">{h.value}</span></div>
-                <div className="mt-1 h-2 rounded-full bg-muted"><div className={`h-2 rounded-full ${h.value < 75 ? "bg-construction" : "bg-azure"}`} style={{ width: `${h.value}%` }} /></div>
-              </div>
-            ))}
-            <div className="mt-4 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground">
-              <span className="font-semibold">Overall Project Health</span><span className="text-2xl font-semibold">80</span>
-            </div>
-          </div>
-        </div>
       </Section>
 
       {/* Portals */}
