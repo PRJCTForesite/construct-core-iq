@@ -6,7 +6,8 @@ import {
 import { Section, SectionHeading } from "@/components/site/Section";
 import { PlatformShowcase } from "@/components/site/v2/PlatformShowcase";
 import { DeviceHero } from "@/components/site/v3/DeviceHero";
-import { ScrollDemo } from "@/components/site/v3/ScrollDemo";
+import { DashboardDemo } from "@/components/site/v3/DashboardDemo";
+import { WhyForesite } from "@/components/site/v3/WhyForesite";
 import { PlanCards } from "@/components/site/PlanCards";
 import { TradeDirectoryDemo } from "@/components/site/v2/TradeDirectoryDemo";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,8 @@ function HomePage() {
   return (
     <div className="homepage-outcomes">
       <DeviceHero />
-      <ScrollDemo />
+      <DashboardDemo />
+      <WhyForesite />
 
       <section className="border-b border-border bg-background py-8" aria-label="Construction business outcomes">
         <div className="container-page grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -99,15 +101,6 @@ function HomePage() {
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
             </article>
           ))}
-        </div>
-      </section>
-
-      <section className="border-b border-border bg-surface py-10" aria-label="Industry challenges">
-        <div className="container-page">
-          <h2 className="text-center text-xl font-semibold text-foreground sm:text-2xl">The problems Foresite exists to solve.</h2>
-          <dl className="mt-7 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-            {[{ value: "32%", label: "of builders spend more than 10 hours a week on paperwork and admin", source: "HIA 2026", href: "https://hia.com.au/our-industry/advocacy/small-business-conditions-survey" }, { value: "21.5%", label: "of Australian respondents cited subcontractor delays as their primary concern", source: "SORCI 2025 · p. 57", href: "https://publicsharedfiles.s3.ap-southeast-2.amazonaws.com/APB+SORCI+Report+2025+(White).pdf#page=57" }, { value: "87%", label: "of Australian builders surveyed use fixed-price contracts (87.4% in the report)", source: "SORCI 2025 · p. 9", href: "https://publicsharedfiles.s3.ap-southeast-2.amazonaws.com/APB+SORCI+Report+2025+(White).pdf#page=9" }, { value: "3,472", label: "construction businesses became insolvent in 2025–26", source: "ASIC · FY2025–26", href: "https://theconversation.com/australia-has-a-housing-shortage-so-why-are-bathla-and-other-home-builders-collapsing-291029" }].map(item => <div key={item.value} className="border-l-2 border-azure pl-4"><dd className="text-3xl font-semibold text-foreground">{item.value}</dd><dt className="mt-3 text-sm leading-relaxed text-secondary-foreground">{item.label}</dt><a href={item.href} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-azure">{item.source}</a></div>)}
-          </dl>
         </div>
       </section>
 

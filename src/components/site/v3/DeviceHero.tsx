@@ -5,7 +5,7 @@ import { AppScreen } from "./AppScreens";
 
 export function DeviceHero() {
   return (
-    <section className="relative overflow-hidden bg-linear-to-b from-surface to-background">
+    <section className="snap-section relative overflow-hidden bg-linear-to-b from-surface to-background">
       <div aria-hidden className="pointer-events-none absolute -right-32 top-10 size-[34rem] rounded-full bg-azure/15 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -left-24 bottom-0 size-80 rounded-full bg-construction/10 blur-3xl" />
       <div className="container-page relative grid items-center gap-10 py-14 md:py-20 lg:grid-cols-[1fr_1.15fr]">
