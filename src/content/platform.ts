@@ -70,6 +70,11 @@ export type PlatformRecord = {
   address?: string;
   startDate?: string;
   priority?: string;
+  time?: string;
+  endTime?: string;
+  meetingUrl?: string;
+  outdoor?: boolean;
+  weatherNote?: string;
   remote?: RemoteRef;
 };
 export const PROJECT_NAMES = PROJECT_ROWS.map((p) => p.name);
@@ -336,9 +341,12 @@ export const INITIAL_RECORDS: PlatformRecord[] = [
       },
     ),
   ),
-  row("Event", "Call Sarah about tile selection", { category: "Call", project: "Smith Residence", date: "2026-10-13", notes: "14:30", person: "Sarah Mitchell" }),
+  row("Event", "Call Sarah about tile selection", { category: "Call", project: "Smith Residence", date: "2026-10-13", notes: "14:30", person: "Sarah Mitchell", phone: "0400 000 101" }),
+  row("Event", "Client progress call", { category: "Call", project: "Smith Residence", date: "2026-10-13", notes: "09:00", person: "James Hartley", responsible: "James Hartley", phone: "0400 000 101" }),
   row("Event", "Message crew re: scaffold access", { category: "Message", project: "Riverside Apts", date: "2026-10-14", notes: "07:15", person: "Daniel Lee" }),
+  row("Event", "Concrete pour and pump", { category: "Trade Booking", project: "Riverside Apts", date: "2026-10-15", notes: "08:00", person: "Apex Concrete", responsible: "James Hartley", outdoor: true, weatherNote: "Light showers possible · protect fresh concrete and keep the pump on stable ground." }),
   row("Event", "Email revised programme to client", { category: "Email", project: "Smith Residence", date: "2026-10-16", notes: "16:00", person: "James Hartley" }),
+  row("Event", "Roofing material delivery", { category: "Delivery", project: "Oakwood House", date: "2026-10-16", notes: "07:00", person: "Daniel Lee", responsible: "Daniel Lee", outdoor: true, weatherNote: "Strong winds possible · confirm the crane lift and secure loose materials before unloading." }),
   row("Event", "Frame inspection", { category: "Inspection", project: "Riverside Apts", date: "2026-10-22", notes: "10:00", person: "James Hartley", priority: "High" }),
   row("Event", "Quarterly client walkthrough", { category: "Meeting", project: "Smith Residence", date: "2026-12-04", notes: "11:00", person: "James Hartley" }),
 ];

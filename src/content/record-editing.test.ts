@@ -11,6 +11,12 @@ test('a new project refers to its own name, not an existing project', () => {
  assert.equal(saved.title,'New build'); assert.equal(saved.project,'New build'); assert.equal(record.project,'Smith Residence');
 });
 test('records within a project keep their selected project', () => assert.equal(prepareRecordForSave(makeRecord('Task','Inspection',{project:'Existing build'})).project,'Existing build'));
+test('event save migrates a legacy notes-only time without duplicating it in notes', () => {
+ const saved=prepareRecordForSave(makeRecord('Event','Site meeting',{notes:'9:00'}));
+ assert.equal(saved.time,'09:00'); assert.equal(saved.notes,'');
+ const detailed=prepareRecordForSave(makeRecord('Event','Site meeting',{notes:'Bring the latest drawings',time:'10:30'}));
+ assert.equal(detailed.time,'10:30'); assert.equal(detailed.notes,'Bring the latest drawings');
+});
 test('employee picker searches live names and excludes inactive users and external roles', () => {
  assert.deepEqual(availableEmployees(INITIAL_USERS,'Sarah Chen').map(user=>user.name),['Sarah Chen']);
  assert.equal(availableEmployees(INITIAL_USERS,'Oliver Taylor').length,0);

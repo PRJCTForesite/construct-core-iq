@@ -16,7 +16,7 @@ const FIELD_HINTS: Record<string,string> = {
   Notes: 'Add any extra details the team needs.', 'Message / communication details': 'Write the message or record what was discussed.',
   Category: 'Choose the document category.', 'Current revision': 'Enter the latest revision reference.', Tags: 'Add words that make this document easier to find.',
   'Share With Client': 'Turn on only for documents the client should see.', 'Client document category': 'Choose where the shared document appears in the client portal.',
-  'Event type': 'Choose what is happening.', 'Trade type': 'Enter the trade specialty.', 'Insurance expiry': 'Choose the insurance expiry date.', 'Licence expiry': 'Choose the licence expiry date.', Induction: 'Record induction status.',
+  'Event type': 'Choose what is happening.', 'Start time': 'Set the booking start; matching people and times are checked for clashes.', 'End time': 'Optionally show when the booking ends.', 'Meeting link': 'Paste a secure HTTPS meeting address to enable Join.', 'Outdoor work': 'Turn on to attach a manual weather or site-condition note.', 'Weather / site-condition note': 'Record a planning consideration; this is not a live forecast.', 'Phone number for Call action': 'Add the number used by the Call button.', 'Trade type': 'Enter the trade specialty.', 'Insurance expiry': 'Choose the insurance expiry date.', 'Licence expiry': 'Choose the licence expiry date.', Induction: 'Record induction status.',
 };
 const FIELD_DETAILS: Record<string, string> = {
   'Title / name': 'Use a name that makes sense in a list, such as “Kitchen cabinetry change”.',
@@ -42,6 +42,12 @@ const FIELD_DETAILS: Record<string, string> = {
   'Share With Client': 'Only explicitly shared documents appear in the client portal preview. Check the content before sharing.',
   'Client document category': 'This controls the section where the client sees the shared document.',
   'Event type': 'Choose the closest match, such as an inspection, delivery or trade booking.',
+  'Start time': 'If the same assigned person has another booking on this date and time, Foresite shows a non-blocking clash warning.',
+  'End time': 'The current clash check compares start times, so still review the full duration when bookings run back-to-back.',
+  'Meeting link': 'Only HTTPS links become Join actions. Outlook and Google calendar syncing remain unconnected.',
+  'Outdoor work': 'Use this for pours, roofing, deliveries or inspections affected by site conditions.',
+  'Weather / site-condition note': 'Examples include wind limits for crane lifts or rain protection for fresh concrete. Check a live forecast separately.',
+  'Phone number for Call action': 'Use a valid number with area or country code; the button opens the device dialler.',
   'Trade type': 'For example, electrical, plumbing or carpentry.',
   'Insurance expiry': 'Use the date on the current insurance certificate. Saving it does not verify coverage.',
   'Licence expiry': 'Use the date on the licence. Saving it does not verify licence validity.',

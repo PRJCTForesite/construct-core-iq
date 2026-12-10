@@ -25,6 +25,7 @@ import { AssignedPartyPicker } from './AssignedPartyPicker';
 import { prepareRecordForSave } from '@/content/record-editing';
 import { CommunicationApps } from './CommunicationApps';
 import { COMMUNICATION_APPS, communicationDraftLink } from '@/content/communication-apps';
+import { clashesForRecord, timeOf } from '@/content/calendar';
 export function RecordEditor() {
   const { editing, edit, save, records, can, role, liveData } = usePlatform();
   const { users } = useUsers();
@@ -49,6 +50,7 @@ export function RecordEditor() {
   const inDatabase = isLiveKind(draft.kind) && (liveData.status === 'live' || (liveData.status === 'error' && Boolean(liveData.lastSynced)));
   const communicationApp = COMMUNICATION_APPS.find(app => app.name === draft.category);
   const draftLink = communicationApp ? communicationDraftLink(communicationApp.id, communicationApp.type === 'Email' ? draft.email : draft.phone, draft.title, draft.notes) : null;
+  const eventClashes = draft.kind === 'Event' ? clashesForRecord(records, draft) : [];
   const input = (key: keyof PlatformRecord, label: string, type = "text") => (
     <label className="grid gap-1.5 text-xs font-medium" key={key}>
       {label}
@@ -193,7 +195,7 @@ export function RecordEditor() {
               )}
             </>
           )}
-          {draft.kind === "Event" && (
+          {draft.kind === "Event" && <div className="space-y-4 rounded-xl border border-border bg-surface/50 p-3">
             <div className="relative"><Choice
               label="Event type"
               value={draft.category}
@@ -210,7 +212,18 @@ export function RecordEditor() {
               ]}
               onChange={(v) => update("category", v)}
             /></div>
-          )}
+            <div className="grid grid-cols-2 gap-3">
+              <label className="grid gap-1.5 text-xs font-medium">Start time<Input aria-label="Start time" type="time" value={draft.time ?? timeOf(draft)} onChange={event => update('time', event.target.value)} /></label>
+              <label className="grid gap-1.5 text-xs font-medium">End time <span className="font-normal text-muted-foreground">(optional)</span><Input aria-label="End time" type="time" value={draft.endTime ?? ''} onChange={event => update('endTime', event.target.value)} /></label>
+            </div>
+            {draft.category === 'Call' && input('phone', 'Phone number for Call action', 'tel')}
+            {draft.category === 'Meeting' && <label className="grid gap-1.5 text-xs font-medium">Meeting link <span className="font-normal text-muted-foreground">(HTTPS)</span><Input aria-label="Meeting link" type="url" placeholder="https://…" value={draft.meetingUrl ?? ''} onChange={event => update('meetingUrl', event.target.value)} /><span className="font-normal text-muted-foreground">A valid saved link adds a Join button to Up next.</span></label>}
+            {['Inspection', 'Trade Booking', 'Delivery'].includes(draft.category) && <div className="space-y-3 border-t border-border pt-3">
+              <label className="flex items-center justify-between gap-3 text-sm"><span><span className="block font-medium">Outdoor work</span><span className="block text-xs font-normal text-muted-foreground">Show a weather or site-condition note with this item.</span></span><Switch aria-label="Outdoor work" checked={draft.outdoor === true} onCheckedChange={value => update('outdoor', value)} /></label>
+              {draft.outdoor === true && <label className="grid gap-1.5 text-xs font-medium">Weather / site-condition note<Textarea aria-label="Weather / site-condition note" placeholder="e.g. Strong winds possible · review the lifting plan." value={draft.weatherNote ?? ''} onChange={event => update('weatherNote', event.target.value)} /><span className="font-normal text-muted-foreground">Manual planning note, not a live weather forecast.</span></label>}
+            </div>}
+            {eventClashes.length > 0 && <div role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs"><span className="font-semibold text-destructive">Time clash</span><span className="text-muted-foreground">{draft.person || 'This person'} is already booked for {eventClashes.map(record => record.title).join(', ')} at {timeOf(draft)}. You can still save, or change the time or assigned person.</span></div>}
+          </div>}
           {!(inDatabase && draft.kind === 'Project') && <label className="grid gap-1.5 text-xs">
             {draft.kind === 'Communication' ? 'Message / communication details' : inDatabase ? 'Description' : 'Notes'}
             <Textarea value={draft.notes} onChange={(e) => update("notes", e.target.value)} />
@@ -228,7 +241,7 @@ export function RecordEditor() {
             </Button>
           </div>
         </form>
-        <RecordWalkthrough key={`${draft.kind}:${draft.id}`} formRef={formRef} kind={draft.kind} scanKey={`${draft.kind}:${draft.category}:${draft.shareWithClient}`} />
+        <RecordWalkthrough key={`${draft.kind}:${draft.id}`} formRef={formRef} kind={draft.kind} scanKey={`${draft.kind}:${draft.category}:${draft.shareWithClient}:${draft.outdoor}`} />
       </DialogContent>
     </Dialog>
   );

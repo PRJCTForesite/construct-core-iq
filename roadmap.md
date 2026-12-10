@@ -156,6 +156,12 @@
 - [x] Soften the corners of the slide-out menus, menu links and top headers on phone and tablet
 - [x] Give every dashboard tile its own small (short figures, fits without cropping), medium and large (extra detail) view; checked on phone and desktop
 
+# Calendar planning upgrades
+- [x] Drag calendar items between days and save the new date
+- [x] Add My items filtering and exact person/time clash warnings
+- [x] Add outdoor weather notes plus call and secure meeting-link actions
+- [x] Verify desktop/mobile rescheduling, filters, warnings and actions
+
 # Legal foundation
 - [x] Publish sole-trader Terms of Service and Privacy Policy with accurate analytics, hosting, form and account disclosures
 - [x] Require contact-form acceptance of the Terms and Privacy Policy and include that acceptance with the enquiry
