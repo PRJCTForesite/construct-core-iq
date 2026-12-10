@@ -5,7 +5,8 @@ import {
 
 import { Section, SectionHeading } from "@/components/site/Section";
 import { PlatformShowcase } from "@/components/site/v2/PlatformShowcase";
-import { OperationalWorkspace } from "@/components/site/v2/OperationalWorkspace";
+import { DeviceHero } from "@/components/site/v3/DeviceHero";
+import { ScrollDemo } from "@/components/site/v3/ScrollDemo";
 import { PlanCards } from "@/components/site/PlanCards";
 import { TradeDirectoryDemo } from "@/components/site/v2/TradeDirectoryDemo";
 import { Button } from "@/components/ui/button";
@@ -86,19 +87,8 @@ function HomePage() {
   const recs = recommendTrades(DIRECTORY, "Roofer");
   return (
     <div className="homepage-outcomes">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border bg-surface">
-        <div className="container-page relative pb-5 pt-6 text-center sm:pb-8 sm:pt-10 md:pt-12">
-          <p className="text-sm font-semibold text-azure">Foresite <span className="mx-2 text-border">/</span><span className="font-medium text-muted-foreground">Combined Construction Systems</span></p>
-          <h1 className="mx-auto mt-4 max-w-5xl text-3xl font-bold leading-[1.12] text-foreground sm:mt-5 sm:text-5xl lg:text-6xl">Reduce Delays. <span className="text-azure">Protect Profit.</span><br className="hidden sm:block" /> Keep Projects Moving.</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-secondary-foreground sm:mt-5 sm:text-lg">
-            Foresite connects projects, trades, clients, defects, documents and project intelligence into a single platform built for modern construction businesses.
-          </p>
-          <div className="mt-5 flex justify-center sm:mt-6"><CTAButtons /></div>
-          <p className="mx-auto mt-3 max-w-xl text-[11px] leading-relaxed text-muted-foreground sm:mt-4 sm:text-sm">Built for builders who need visibility, accountability and control without the complexity of traditional enterprise software.</p>
-          <div className="mx-auto mt-5 max-w-5xl sm:mt-8"><OperationalWorkspace /></div>
-        </div>
-      </section>
+      <DeviceHero />
+      <ScrollDemo />
 
       <section className="border-b border-border bg-background py-8" aria-label="Construction business outcomes">
         <div className="container-page grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

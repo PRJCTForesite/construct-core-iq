@@ -415,3 +415,13 @@ body:has([data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper
 .page-reveal > * > *:nth-child(n+5) { animation-delay: 240ms; }
 .tile-reveal { animation: reveal-up 320ms ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .page-reveal > * > *, .tile-reveal { animation: none; } }
+
+/* Website live demo: gentle snapping between chapters */
+html:has(.snap-demo) { scroll-snap-type: y proximity; }
+.demo-snap { scroll-snap-align: start; }
+@keyframes demo-fade-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.demo-fade { animation: demo-fade-in 0.45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  html:has(.snap-demo) { scroll-snap-type: none; }
+  .demo-fade { animation: none; }
+}
