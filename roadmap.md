@@ -167,3 +167,9 @@
 - [x] Require contact-form acceptance of the Terms and Privacy Policy and include that acceptance with the enquiry
 - [x] Add footer and sitemap discovery; verify legal pages and consent on desktop and mobile
 - [x] Add confirmed sole-trader ABN, Victorian governing law and end-of-period cancellation terms
+
+# Homepage device previews and optional demo
+- [x] Replace simplified device illustrations with current desktop and phone dashboard captures
+- [x] Gate the sample dashboard behind an in-view click-to-try prompt
+- [x] Keep the activated demo sticky during its scroll scene, then release into Why Foresite
+- [x] Verify passive scrolling, activation, sticky release and device previews on desktop and phone
