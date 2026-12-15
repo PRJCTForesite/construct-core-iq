@@ -24,6 +24,8 @@ export type ApiClientOptions = {
   getAccessToken?: () => string | null | Promise<string | null>;
   /** Future refresh support: return true when a new token was obtained and the request may retry once. */
   refreshAccessToken?: () => Promise<boolean>;
+  /** The organisation the person is working in; sent as X-Organisation-Id when set. */
+  getOrganisationId?: () => string | null;
   requestInterceptors?: RequestInterceptor[];
   responseInterceptors?: ResponseInterceptor[];
 };
@@ -71,6 +73,8 @@ export function createApiClient(options: ApiClientOptions) {
     if (body !== undefined) request.headers.set('Content-Type', 'application/json');
     const token = await options.getAccessToken?.();
     if (token) request.headers.set('Authorization', `Bearer ${token}`);
+    const organisationId = options.getOrganisationId?.();
+    if (organisationId) request.headers.set('X-Organisation-Id', organisationId);
     for (const intercept of requestInterceptors) request = await intercept(request);
 
     const controller = new AbortController();

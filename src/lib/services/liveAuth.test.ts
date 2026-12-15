@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { createApiClient } from '@/lib/api/apiClient';
+import { projectFromApi, projectToApi } from '@/lib/api/serializers';
+import { accountFromMe, activeOrganisationId, isOrganisationError, isOutsideRole, liveSignIn, needsOrganisationChoice, type ApiMe, type LiveSession } from './liveAuth';
+import { ApiError } from '@/lib/api/apiClient';
+
+const multi: ApiMe = { user_id: 4, email: 'sam@example.com', organisation_id: null, organisation_name: null, role: null, needs_organisation_selection: true, active_organisation_id: null,
+  memberships: [{ organisation_id: 1, organisation_name: 'Hartley Construction', role: 'Owner' }, { organisation_id: 2, organisation_name: 'ABC Electrical', role: 'Trade' }] };
+const single: ApiMe = { user_id: 5, email: 'jo@example.com', organisation_id: 3, organisation_name: 'XYZ Builders', role: 'Administrator' };
+const session = (me: ApiMe, organisationId?: string): LiveSession => ({ token: 't', me, at: 0, ...(organisationId ? { organisationId } : {}) });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('organisation memberships', () => {
+  it('builds one membership per organisation from /auth/me', () => {
+    expect(accountFromMe(multi).memberships).toEqual([
+      { organisationId: 'api-org-1', organisationName: 'Hartley Construction', roles: ['Owner'], projectIds: [] },
+      { organisationId: 'api-org-2', organisationName: 'ABC Electrical', roles: ['Trade'], projectIds: [] },
+    ]);
+  });
+  it('keeps single-organisation people exactly as before', () => {
+    expect(accountFromMe(single).memberships).toEqual([{ organisationId: 'api-org-3', organisationName: 'XYZ Builders', roles: ['Administrator'], projectIds: [] }]);
+    expect(activeOrganisationId(session(single))).toBe('3');
+    expect(needsOrganisationChoice(session(single))).toBe(false);
+  });
+  it('asks people with several organisations to choose until they do', () => {
+    expect(needsOrganisationChoice(session(multi))).toBe(true);
+    expect(activeOrganisationId(session(multi, '2'))).toBe('2');
+    expect(activeOrganisationId(session(multi, '99'))).toBeNull();
+  });
+  it('treats trade and client roles as outside companies', () => {
+    expect(isOutsideRole('Trade')).toBe(true); expect(isOutsideRole('client')).toBe(true); expect(isOutsideRole('Owner')).toBe(false);
+  });
+  it('sends people back to the chooser on organisation errors only', () => {
+    expect(isOrganisationError(new ApiError('Organisation not found', 404))).toBe(true);
+    expect(isOrganisationError(new ApiError('X-Organisation-Id header required', 400))).toBe(true);
+    expect(isOrganisationError(new ApiError('Project not found', 404))).toBe(false);
+  });
+});
+
+describe('API client', () => {
+  it('sends the selected organisation as X-Organisation-Id', async () => {
+    let seen: string | null = null;
+    const client = createApiClient({ baseUrl: 'https://api.test', getOrganisationId: () => '2', fetch: (async (_u: RequestInfo | URL, init?: RequestInit) => { seen = new Headers(init?.headers).get('X-Organisation-Id'); return json([]); }) as typeof fetch });
+    await client.get('/projects');
+    expect(seen).toBe('2');
+  });
+});
+
+describe('sign-in failures', () => {
+  it('shows the server message when login answers success: false', async () => {
+    const client = createApiClient({ baseUrl: 'https://api.test', fetch: (async () => json({ success: false, message: 'Incorrect email or password' })) as typeof fetch });
+    await expect(liveSignIn('a@b.com', 'x', false, client)).rejects.toThrow('Incorrect email or password');
+  });
+});
+
+describe('restricted projects', () => {
+  it('marks a withheld project value and never sends $0 back', () => {
+    const record = projectFromApi({ project_id: 1, project_name: 'Bayview', project_value: null, client_id: null });
+    expect(record.remote?.valueHidden).toBe(true);
+    expect(projectToApi(record)).not.toHaveProperty('project_value');
+    expect(projectToApi(record)).not.toHaveProperty('client_id');
+  });
+});

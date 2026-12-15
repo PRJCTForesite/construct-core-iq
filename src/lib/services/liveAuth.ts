@@ -14,8 +14,36 @@ const ROLES: AccountRole[] = ['Owner', 'Administrator', 'Project Manager', 'Supe
 export type ApiMe = {
   user_id: number | string; email: string; first_name?: string | null; last_name?: string | null;
   organisation_id?: number | string | null; organisation_name?: string | null; role?: string | null;
+  memberships?: ApiMembership[] | null; active_organisation_id?: number | string | null; needs_organisation_selection?: boolean | null;
 };
-export type LiveSession = { token: string; me: ApiMe; at: number };
+export type ApiMembership = { organisation_id: number | string; organisation_name?: string | null; role?: string | null };
+/** organisationId is the raw API organisation id chosen for this session (sent as X-Organisation-Id). */
+export type LiveSession = { token: string; me: ApiMe; at: number; organisationId?: string };
+export const ORGANISATION_CHANGE_EVENT = 'foresite:organisation-change';
+const OUTSIDE_ROLES = new Set<AccountRole>(['Trade', 'Client']);
+const roleOf = (value: unknown) => ROLES.find(r => r.toLowerCase() === String(value ?? '').trim().toLowerCase());
+
+/** Every organisation the person belongs to, falling back to the single top-level organisation. */
+export function membershipsFromMe(me: ApiMe): ApiMembership[] {
+  if (Array.isArray(me.memberships) && me.memberships.length) return me.memberships.filter(m => m && m.organisation_id != null);
+  return me.organisation_id == null ? [] : [{ organisation_id: me.organisation_id, organisation_name: me.organisation_name ?? null, role: me.role ?? null }];
+}
+/** The organisation in use: the stored choice, else the API's active one, else the only one. */
+export function activeOrganisationId(session: LiveSession): string | null {
+  const list = membershipsFromMe(session.me);
+  const ids = list.map(m => String(m.organisation_id));
+  if (session.organisationId && ids.includes(session.organisationId)) return session.organisationId;
+  if (session.me.active_organisation_id != null && ids.includes(String(session.me.active_organisation_id))) return String(session.me.active_organisation_id);
+  if (list.length === 1 && ids[0]) return ids[0];
+  return null;
+}
+export function needsOrganisationChoice(session: LiveSession) { return activeOrganisationId(session) === null && membershipsFromMe(session.me).length > 1; }
+export function activeMembership(session: LiveSession): ApiMembership | null {
+  const id = activeOrganisationId(session);
+  return membershipsFromMe(session.me).find(m => String(m.organisation_id) === id) ?? null;
+}
+/** Trade and client companies working on another builder's projects get a restricted, read-only view. */
+export function isOutsideRole(role: unknown) { const r = roleOf(role); return r ? OUTSIDE_ROLES.has(r) : false; }
 
 export function liveAuthAvailable() {
   if (typeof window === 'undefined') return false;
@@ -23,18 +51,15 @@ export function liveAuthAvailable() {
 }
 
 export function accountFromMe(me: ApiMe): Account {
-  const role = ROLES.find(r => r.toLowerCase() === String(me.role ?? '').trim().toLowerCase());
   const name = [me.first_name, me.last_name].filter(Boolean).join(' ').trim();
   return {
     id: `api-user-${me.user_id}`,
     email: me.email,
     ...(name ? { name } : {}),
-    memberships: me.organisation_id == null ? [] : [{
-      organisationId: `api-org-${me.organisation_id}`,
-      organisationName: me.organisation_name ?? 'Organisation',
-      roles: role ? [role] : [],
-      projectIds: [],
-    }],
+    memberships: membershipsFromMe(me).map(m => {
+      const role = roleOf(m.role);
+      return { organisationId: `api-org-${m.organisation_id}`, organisationName: m.organisation_name ?? 'Organisation', roles: role ? [role] : [], projectIds: [] };
+    }),
   } as Account;
 }
 
@@ -53,17 +78,41 @@ export function clearLiveSession() {
   window.sessionStorage.removeItem(LIVE_SESSION_KEY);
 }
 export const liveAccessToken = () => readLiveSession()?.token ?? null;
+export function liveOrganisationId() { const session = readLiveSession(); return session ? activeOrganisationId(session) : null; }
+
+function writeLiveSession(session: LiveSession, remember?: boolean) {
+  const useLocal = remember ?? Boolean(window.localStorage.getItem(LIVE_SESSION_KEY));
+  clearLiveSession();
+  (useLocal ? window.localStorage : window.sessionStorage).setItem(LIVE_SESSION_KEY, JSON.stringify(session));
+}
+/** Remembers the chosen organisation (or forgets it with null) and tells the app to reload its data. */
+export function selectLiveOrganisation(organisationId: string | null) {
+  const session = readLiveSession();
+  if (!session) return;
+  const { organisationId: _old, ...rest } = session;
+  writeLiveSession(organisationId ? { ...rest, organisationId } : { ...rest, me: { ...rest.me, active_organisation_id: null } });
+  window.dispatchEvent(new CustomEvent(ORGANISATION_CHANGE_EVENT));
+}
+/** 404 "Organisation not found" or a 400 about X-Organisation-Id means the person must choose again. */
+export function isOrganisationError(error: unknown) {
+  if (!error || typeof error !== 'object') return false;
+  const { status, message } = error as { status?: unknown; message?: unknown };
+  const text = typeof message === 'string' ? message : '';
+  return (status === 404 && /organisation not found/i.test(text)) || (status === 400 && /x-organisation-id/i.test(text));
+}
 
 export async function liveSignIn(email: string, password: string, remember: boolean, client?: ApiClient): Promise<LiveSession> {
   const api = client ?? createApiClient({ baseUrl: API_URL ?? '' });
-  const login = await api.post<{ access_token?: string }>('/auth/login', { email, password });
+  const login = await api.post<{ access_token?: string; success?: boolean; message?: string }>('/auth/login', { email, password });
+  if (login?.success === false) throw new Error(typeof login.message === 'string' && login.message.trim() ? login.message : 'Sign-in failed. Check your email and password.');
   const token = login?.access_token;
-  if (!token) throw new Error('The Foresite server did not return a sign-in token.');
+  if (!token) throw new Error(typeof login?.message === 'string' && login.message.trim() ? login.message : 'The Foresite server did not return a sign-in token.');
   const authed = client ?? createApiClient({ baseUrl: API_URL ?? '', getAccessToken: () => token });
   const me = await authed.get<ApiMe>('/auth/me');
   if (!me || typeof me.email !== 'string') throw new Error('The Foresite server did not return your account details.');
-  const session: LiveSession = { token, me, at: Date.now() };
-  clearLiveSession();
-  (remember ? window.localStorage : window.sessionStorage).setItem(LIVE_SESSION_KEY, JSON.stringify(session));
+  const base: LiveSession = { token, me, at: Date.now() };
+  const chosen = activeOrganisationId(base);
+  const session: LiveSession = chosen ? { ...base, organisationId: chosen } : base;
+  if (typeof window !== 'undefined') writeLiveSession(session, remember);
   return session;
 }

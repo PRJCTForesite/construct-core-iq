@@ -50,3 +50,4 @@
 - Open pop-overs blur the page via one :has() rule in styles.css.
 - Widget content ≤30% taller than its tile shrinks to fit (FitToWidget); larger overflow scrolls.
 - Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — no gaps.
+- Live organisation choice lives in the live session (liveAuth.ts) and reaches the API only via the central client's X-Organisation-Id; trade/client memberships make Projects, Tasks and Documents view-only through PlatformProvider.can — one source for header, chooser and permissions.

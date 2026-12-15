@@ -27,6 +27,8 @@ export type PlatformStore = {
   editing: PlatformRecord | null;
   edit: (record: PlatformRecord | null) => void;
   can: (module: string, action?: string) => boolean;
+  /** Signed in as a trade or client company on another builder's projects: view only. */
+  outsideCompany: boolean;
   permissions: PermissionMap;
   setPermissions: (permissions: PermissionMap) => void;
   notifications: string[];

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { usePlatform } from "@/components/platform/PlatformProvider";
-import { money } from "@/content/platform";
+import { money, projectValueHidden } from "@/content/platform";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 
@@ -30,7 +30,7 @@ const STATUS_TONE: Record<string, Tone | undefined> = { "At Risk": "warn", Delay
 function ProjectsPage() {
  const store=usePlatform();
  const [search,setSearch]=useState("");
- const rows=store.records.filter(r=>r.kind==="Project" && r.title.toLowerCase().includes(search.toLowerCase())).map(r=>({...PROJECT_ROWS.find(x=>x.id===r.id),id:r.id,name:r.title,status:r.status,progress:r.progress,budget:store.can("Financials")?money(r.amount):"Access Restricted",milestone:r.notes,address:r.address??""}));
+ const rows=store.records.filter(r=>r.kind==="Project" && r.title.toLowerCase().includes(search.toLowerCase())).map(r=>({...PROJECT_ROWS.find(x=>x.id===r.id),id:r.id,name:r.title,status:r.status,progress:r.progress,budget:projectValueHidden(r)?"Not shared":store.can("Financials")?money(r.amount):"Access Restricted",milestone:r.notes,address:r.address??""}));
  const all=store.records.filter(r=>r.kind==="Project");
  const tally=(status:string)=>all.filter(r=>r.status===status).length;
   return (

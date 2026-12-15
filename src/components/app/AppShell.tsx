@@ -31,6 +31,7 @@ import { inPreview } from '@/lib/preview-host';
 import { BETA_PREVIEW_KEY } from '@/content/onboarding';
 import { TEAM_ACCOUNT_EMAIL } from '@/lib/team-access';
 import { startDemoSession } from '@/lib/session';
+import { OrganisationSwitcher } from '@/components/access/OrganisationSwitcher';
 
 /** Sidebar always rests as icons and opens as an overlay while the cursor is over a nav item. */
 function useSidebarMode() {
@@ -228,6 +229,7 @@ function TopBar({
       <div className="hidden min-w-0 lg:block">{!clientSurface && <GlobalSearch />}</div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <OrganisationSwitcher />
         <ThemeToggle />
         <WorkflowGuide />
         {!clientSurface && (

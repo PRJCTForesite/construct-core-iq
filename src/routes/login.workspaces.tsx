@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { RoleExperienceFlow } from "@/components/access/AccessFlow";
 import { ACCESS_WORKSPACES } from "@/content/access";
 import { hasSession, endDemoSession } from "@/lib/session";
+import { LiveOrganisationChooser } from "@/components/access/OrganisationSwitcher";
 export const Route = createFileRoute("/login/workspaces")({
   staticData: { sitemap: false },
   head: () => ({
@@ -35,6 +36,7 @@ function WorkspacesPage() {
   }, [navigate]);
   return (
     <>
+      <LiveOrganisationChooser onChosen={() => void navigate({ to: "/app" })} />
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-xs font-semibold uppercase tracking-widest text-azure">
           One account. Multiple organisations.

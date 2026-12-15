@@ -16,7 +16,7 @@ import {
 } from "@/components/app/primitives";
 import { Button } from "@/components/ui/button";
 import { PROJECT_DETAIL, PROJECT_ROWS } from "@/content/app";
-import { money } from "@/content/platform";
+import { money, projectValueHidden } from "@/content/platform";
 
 export const Route = createFileRoute("/app/projects/$projectId")({
   staticData: { sitemap: false },
@@ -55,7 +55,7 @@ function ProjectDetailPage() {
     address: live.address || "No site address",
     client: remote.clientId != null ? `Client #${remote.clientId}` : "No client linked",
     dates: [live.startDate && `Starts ${formatDay(live.startDate)}`, live.date && `Due ${formatDay(live.date)}`].filter(Boolean).join(" · ") || "No dates set",
-    contract: `${money(live.amount)} project value`,
+    contract: projectValueHidden(live) ? 'Project value not shared' : `${money(live.amount)} project value`,
   } : base;
 
   return (

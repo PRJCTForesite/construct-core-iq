@@ -34,6 +34,8 @@ export type RemoteRef = {
   source: "foresite-api";
   id: string | number;
   organisationId?: string | number | null;
+  /** True when the API withheld the project value (outside companies). */
+  valueHidden?: boolean;
   clientId?: string | number | null;
   programmeProgress?: number | null;
   completedDate?: string | null;
@@ -77,6 +79,8 @@ export type PlatformRecord = {
   weatherNote?: string;
   remote?: RemoteRef;
 };
+/** Project value for display; outside companies see "Not shared" instead of $0. */
+export const projectValueHidden = (record: Pick<PlatformRecord, 'remote'>) => record.remote?.valueHidden === true;
 export const PROJECT_NAMES = PROJECT_ROWS.map((p) => p.name);
 export function makeRecord(
   kind: RecordKind,

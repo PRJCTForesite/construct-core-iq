@@ -1,3 +1,4 @@
+import { projectValueHidden } from "@/content/platform";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Flag, Sparkles, X } from "lucide-react";
@@ -226,7 +227,7 @@ function useProjectRows(): ProjectTileRow[] {
   const { records } = usePlatform();
   return records.filter((record) => record.kind === "Project").map((record) => {
     const sample = PROJECT_ROWS.find((row) => row.id === record.id);
-    return { id: record.id, name: record.title, status: record.status, progress: record.progress, budget: sample?.budget ?? compactCurrency(record.amount), milestone: record.notes || record.address || "—", flag: sample?.flag };
+    return { id: record.id, name: record.title, status: record.status, progress: record.progress, budget: sample?.budget ?? (projectValueHidden(record) ? "Not shared" : compactCurrency(record.amount)), milestone: record.notes || record.address || "—", flag: sample?.flag };
   });
 }
 

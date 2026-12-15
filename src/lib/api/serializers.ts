@@ -78,6 +78,7 @@ export function projectFromApi(project: ApiProject): PlatformRecord {
       source: 'foresite-api',
       id: project.project_id,
       organisationId: project.organisation_id ?? null,
+      ...(project.project_value == null ? { valueHidden: true } : {}),
       clientId: project.client_id ?? null,
       programmeProgress: project.programme_progress_percent == null ? null : percent(project.programme_progress_percent),
       createdAt: project.created_at ?? null,
@@ -89,7 +90,7 @@ export function projectToApi(record: PlatformRecord): ProjectPayload {
   const payload: ProjectPayload = {
     project_name: record.title.trim(),
     project_address: orNull(record.address),
-    project_value: num(record.amount),
+    ...(record.remote?.valueHidden ? {} : { project_value: num(record.amount) }),
     start_date: orNull(record.startDate),
     expected_completion: orNull(record.date),
     work_progress_percent: percent(record.progress),
