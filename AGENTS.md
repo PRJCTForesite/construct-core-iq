@@ -46,8 +46,7 @@
 - App sidebar always rests as icons and opens as an overlay only while the cursor is over a nav item; no pinned state — keeps maximum room without extra clicks.
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active) over semantic tokens: translucent shadowless cards, no patches behind content icons, and the selected nav icon is solid with no shadow, top-level cards and dashboard widget frames carry layered slate shadows that lift on hover — avoids dulling the page.
 - Lovable editor previews (classified in src/lib/preview-host.ts) auto-start the mock demo session on /app, and the /login key icon is a hidden demo entry only on previews or verified team devices; published domains keep requiring sign-in.
-- Count-up edits only the text node; off for reduced motion.
-- Open pop-overs blur the page via one :has() rule in styles.css.
+- Count-up edits only the text node (off for reduced motion); open pop-overs blur the page via one :has() rule in styles.css.
 - Widget content ≤30% taller than its tile shrinks to fit (FitToWidget); larger overflow scrolls.
 - Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — no gaps.
-- Live organisation choice lives in the live session (liveAuth.ts) and reaches the API only via the central client's X-Organisation-Id; trade/client memberships make Projects, Tasks and Documents view-only through PlatformProvider.can — one source for header, chooser and permissions.
+- Chosen organisation lives in the live session and goes out only as the API client's X-Organisation-Id; Trade/Client memberships make Projects/Tasks/Documents view-only via PlatformProvider.can — one source of truth.
