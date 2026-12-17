@@ -26,8 +26,9 @@ import { prepareRecordForSave } from '@/content/record-editing';
 import { CommunicationApps } from './CommunicationApps';
 import { COMMUNICATION_APPS, communicationDraftLink } from '@/content/communication-apps';
 import { clashesForRecord, timeOf } from '@/content/calendar';
+import { apiErrorDetail, isApiErrorCode } from '@/lib/api/apiClient';
 export function RecordEditor() {
-  const { editing, edit, save, records, can, role, liveData } = usePlatform();
+  const { editing, edit, save, records, can, role, liveData, saveError } = usePlatform();
   const { users } = useUsers();
   const [draft, setDraft] = useState<PlatformRecord | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -51,6 +52,9 @@ export function RecordEditor() {
   const communicationApp = COMMUNICATION_APPS.find(app => app.name === draft.category);
   const draftLink = communicationApp ? communicationDraftLink(communicationApp.id, communicationApp.type === 'Email' ? draft.email : draft.phone, draft.title, draft.notes) : null;
   const eventClashes = draft.kind === 'Event' ? clashesForRecord(records, draft) : [];
+  const saveDetail = apiErrorDetail(saveError);
+  const upgradeRequired = isApiErrorCode(saveError, 402, 'upgrade_required');
+  const companyPeopleLimit = isApiErrorCode(saveError, 409, 'company_people_limit');
   const input = (key: keyof PlatformRecord, label: string, type = "text") => (
     <label className="grid gap-1.5 text-xs font-medium" key={key}>
       {label}
@@ -100,6 +104,14 @@ export function RecordEditor() {
             if (!inDatabase) toast.success(`${draft.kind} saved in demonstration`);
           }}
         >
+          {saveError && saveDetail && (upgradeRequired || companyPeopleLimit) && <div role="alert" className={upgradeRequired ? 'space-y-2 rounded-md border border-azure/30 bg-azure/5 p-3 text-sm' : 'rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive'}>
+            {upgradeRequired ? <>
+              {saveDetail.label && <p className="font-semibold text-foreground">{saveDetail.label}</p>}
+              {saveDetail.description && <p className="text-secondary-foreground">{saveDetail.description}</p>}
+              {saveDetail.message && <p className="text-muted-foreground">{saveDetail.message}</p>}
+              <Button type="button" variant="outline" size="sm" disabled>Subscribe (coming soon)</Button>
+            </> : <p>{saveDetail.message ?? saveError.message}</p>}
+          </div>}
           {draft.kind === 'Communication' && <CommunicationApps value={draft.category} onSelect={app => update('category', app.name)} />}
           {input("title", draft.kind === 'Communication' ? 'Subject / title' : 'Title / name')}
           {inDatabase && <p role="note" className="rounded-md border border-azure/30 bg-azure/5 px-3 py-2 text-xs text-muted-foreground">Saved to your Foresite database. Only the fields your database stores are shown here.</p>}

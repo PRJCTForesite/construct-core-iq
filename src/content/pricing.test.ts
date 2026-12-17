@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRICING_TIERS, ASSURANCE_SERVICES, DELAY_SERVICES, SERVICE_PACKAGES, MOST_REQUESTED, PARTICIPANT_TIERS, PRICING_FAQ, PRICING_COMPARISON } from './pricing';
 
-test('Starter costs $50 per internal user monthly, future target $70', () => {
+test('Starter costs $55 per internal user monthly, future target $70, with $550 annual pricing', () => {
   const tier = PRICING_TIERS.find(t => t.id === 'starter');
-  assert.equal(tier?.price, 50); assert.equal(tier?.futurePrice, 70); assert.equal(tier?.unit, 'per user / month');
+  assert.equal(tier?.price, 55); assert.equal(tier?.futurePrice, 70); assert.equal(tier?.unit, 'per user / month');
+  assert.ok(tier?.annualNote?.includes('$550'));
 });
 test('Professional costs $100 per internal user monthly, future target $140', () => {
   const tier = PRICING_TIERS.find(t => t.id === 'professional');
@@ -31,9 +32,9 @@ test('The six requested launch offerings are highlighted', () => assert.deepEqua
 test('Sponsored Pro seats: Starter 0, Professional 1, Enterprise 20', () => assert.deepEqual(PRICING_TIERS.map(t => t.sponsoredSeats), [0, 1, 20]));
 test('Comparison lists sponsored Pro seats', () => assert.deepEqual(PRICING_COMPARISON.find(r => r.feature === 'Sponsored Pro seats'), { feature: 'Sponsored Pro seats', starter: '—', professional: '1', enterprise: '20' }));
 test('Participant Free costs $0', () => assert.equal(PARTICIPANT_TIERS.find(t => t.id === 'free')?.price, 0));
-test('Participant Pro costs $50 and every feature is coming soon', () => {
+test('Participant Pro costs $40 and every feature is coming soon', () => {
   const pro = PARTICIPANT_TIERS.find(t => t.id === 'participant-pro');
-  assert.equal(pro?.price, 50); assert.equal(pro?.comingSoon, true); assert.ok(pro?.features.length); assert.ok(pro?.features.every(f => f.comingSoon));
+  assert.equal(pro?.price, 40); assert.equal(pro?.comingSoon, true); assert.ok(pro?.features.length); assert.ok(pro?.features.every(f => f.comingSoon));
 });
 test('FAQ covers GST and annual discount', () => {
   const qs = PRICING_FAQ.map(f => f.question);

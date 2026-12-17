@@ -5,9 +5,8 @@ import { PlatformContext as Context, type LiveDataState } from './platform-conte
 import { makeRecord, type PlatformRecord, type RecordKind } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, isLiveKind, LIVE_KINDS } from '@/lib/services/liveRecordService';
-import { createApiClient } from '@/lib/api/apiClient';
+import { ApiError, createApiClient, isApiErrorCode } from '@/lib/api/apiClient';
 import { activeMembership, isOrganisationError, isOutsideRole, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
-import { ApiError } from '@/lib/api/apiClient';
 import { API_URL, liveDataEnabled, readLivePreference, writeLivePreference } from '@/lib/api/config';
 import { canUseModule } from '@/lib/services/permissionsService';
 import { rolePermissions, type Role, INITIAL_USERS } from '@/content/permissions';
@@ -23,10 +22,12 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [records, setRecords] = useState(() => service.getRecords());
   const [role, setRoleState] = useState<Role>('Owner');
   const [permissions, setPermissions] = useState(rolePermissions('Owner'));
-  const [editing, edit] = useState<PlatformRecord | null>(null);
+  const [editing, setEditing] = useState<PlatformRecord | null>(null);
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [notifications, setNotifications] = useState(['Assigned task: waterproofing inspection', 'Defect DEF-0035 requires approval', 'Financial warning: Morrison invoice overdue', 'Project health changed: Oakwood House', 'Kitchen variation awaiting approval']);
   const [outsideCompany, setOutsideCompany] = useState(false);
   const [liveData, setLiveData] = useState<LiveDataState>({ status: API_URL ? 'off' : 'unconfigured', baseUrl: API_URL, message: '', lastSynced: null, counts: { projects: 0, tasks: 0 }, saving: false });
+  const edit = (record: PlatformRecord | null) => { setSaveError(null); setEditing(record); };
 
   // Async work reads the latest store through refs. databaseMode stays true once live data has loaded.
   const serviceRef = useRef(service); serviceRef.current = service;
@@ -72,6 +73,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(ORGANISATION_CHANGE_EVENT, onChange);
   }, [refreshLive]);
   const handleLiveError = (error: unknown) => { if (isOrganisationError(error)) sendToChooser(); };
+  const showInlineSaveError = (error: unknown, record: PlatformRecord) => {
+    if (!(error instanceof ApiError)) return false;
+    if (!isApiErrorCode(error, 402, 'upgrade_required') && !isApiErrorCode(error, 409, 'company_people_limit')) return false;
+    edit(record);
+    setSaveError(error);
+    return true;
+  };
 
   const loadSamples = (seed: PlatformRecord[]) => { if (records.some(r => !service.isSample(r.id))) return; const next = createMockRecordService(seed); setService(next); setRecords(next.getRecords()); };
   const notify = (n: string) => setNotifications(old => [n, ...old]);
@@ -86,12 +94,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       if (!keepOpen) edit(null);
       return;
     }
+    setSaveError(null);
     if (!r.remote) {
       // New database records: wait for the server, keep the form open on failure.
       setLiveData(state => ({ ...state, saving: true }));
       live.save(r, recordsRef.current)
         .then(async () => { toast.success(`${r.kind} saved to your Foresite database`); notify(`${r.kind} created: ${r.title}`); if (!keepOpen) edit(null); await refreshLive(true); })
-        .catch(error => { handleLiveError(error); toast.error(`${r.kind} not saved: ${errorText(error)}`); })
+        .catch(error => { handleLiveError(error); if (!showInlineSaveError(error, r)) toast.error(`${r.kind} not saved: ${errorText(error)}`); })
         .finally(() => setLiveData(state => ({ ...state, saving: false })));
       return;
     }
@@ -104,7 +113,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       timers.current.delete(r.id);
       live.save(r, recordsRef.current)
         .then(() => { if (!keepOpen) toast.success(`${r.kind} updated in your Foresite database`); notify(`${r.kind} updated: ${r.title}`); })
-        .catch(error => { handleLiveError(error); toast.error(`${r.kind} change not saved: ${errorText(error)}`); })
+        .catch(error => { handleLiveError(error); if (!showInlineSaveError(error, r)) toast.error(`${r.kind} change not saved: ${errorText(error)}`); })
         .finally(() => { void refreshLive(true); });
     }, keepOpen ? 700 : 0));
   };
@@ -138,7 +147,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   };
 
   const setRole = (r: Role) => { setRoleState(r); setPermissions(rolePermissions(r)); };
-  return <Context.Provider value={{ records, loadSamples, role, setRole, permissions, setPermissions, save, remove, create, editing, edit, can: (m, a = 'View') => (outsideCompany && a !== 'View' && OUTSIDE_READ_ONLY.has(m) ? false : canUseModule(permissions, m, a)), outsideCompany, notifications, notify, dismissNotifications: () => setNotifications([]), isSample: service.isSample, liveData, connectLiveData, disconnectLiveData, refreshLiveData: () => { void refreshLive(); } }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ records, loadSamples, role, setRole, permissions, setPermissions, save, remove, create, editing, edit, saveError, can: (m, a = 'View') => (outsideCompany && a !== 'View' && OUTSIDE_READ_ONLY.has(m) ? false : canUseModule(permissions, m, a)), outsideCompany, notifications, notify, dismissNotifications: () => setNotifications([]), isSample: service.isSample, liveData, connectLiveData, disconnectLiveData, refreshLiveData: () => { void refreshLive(); } }}>{children}</Context.Provider>;
 }
 export function usePlatform() { const value = useContext(Context); if (!value) throw new Error('PlatformProvider missing'); return value; }
 export function useDemoIdentity() { const { role } = usePlatform(); return INITIAL_USERS.find(u => u.role === role) ?? INITIAL_USERS[0]; }

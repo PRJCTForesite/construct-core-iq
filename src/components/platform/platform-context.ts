@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import type { PlatformRecord, RecordKind } from '@/content/platform';
 import type { PermissionMap, Role } from '@/content/permissions';
+import type { ApiError } from '@/lib/api/apiClient';
 
 export type LiveDataStatus = 'unconfigured' | 'off' | 'connecting' | 'live' | 'error';
 export type LiveDataState = {
@@ -26,6 +27,8 @@ export type PlatformStore = {
   create: (kind: RecordKind) => void;
   editing: PlatformRecord | null;
   edit: (record: PlatformRecord | null) => void;
+  /** Structured live-save responses shown inside the record form. */
+  saveError: ApiError | null;
   can: (module: string, action?: string) => boolean;
   /** Signed in as a trade or client company on another builder's projects: view only. */
   outsideCompany: boolean;

@@ -11,6 +11,30 @@ export class ApiError extends Error {
   }
 }
 
+export type ApiErrorDetail = { code?: string; label?: string; description?: string; message?: string };
+
+function readErrorDetail(detail: unknown): ApiErrorDetail | null {
+  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return null;
+  const record = detail as Record<string, unknown>;
+  const read = (key: string) => {
+    const value = record[key];
+    return typeof value === 'string' ? value : undefined;
+  };
+  const code = read('code');
+  const label = read('label');
+  const description = read('description');
+  const message = read('message');
+  return {
+    ...(code === undefined ? {} : { code }),
+    ...(label === undefined ? {} : { label }),
+    ...(description === undefined ? {} : { description }),
+    ...(message === undefined ? {} : { message }),
+  };
+}
+
+export const apiErrorDetail = (error: unknown): ApiErrorDetail | null => error instanceof ApiError ? readErrorDetail(error.detail) : null;
+export const isApiErrorCode = (error: unknown, status: number, code: string): boolean => error instanceof ApiError && error.status === status && apiErrorDetail(error)?.code === code;
+
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export type ApiRequest = { method: ApiMethod; url: string; headers: Headers; body?: unknown };
 export type RequestInterceptor = (request: ApiRequest) => ApiRequest | Promise<ApiRequest>;
@@ -32,7 +56,7 @@ export type ApiClientOptions = {
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-/** Turns FastAPI error bodies ({detail: string | [{loc,msg}]}) into a readable sentence. */
+/** Turns FastAPI string, validation-array or structured object errors into readable messages. */
 export async function readApiError(response: Response): Promise<{ message: string; detail?: unknown }> {
   const fallback = `The Foresite server returned an error (${response.status}).`;
   try {
@@ -50,7 +74,8 @@ export async function readApiError(response: Response): Promise<{ message: strin
       });
       return { message: parts.join('; ') || fallback, detail };
     }
-    return { message: fallback, detail };
+    const structured = readErrorDetail(detail);
+    return { message: structured?.message ?? fallback, detail };
   } catch {
     return { message: fallback };
   }

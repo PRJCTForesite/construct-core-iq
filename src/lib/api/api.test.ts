@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRecord } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, LIVE_KINDS } from '@/lib/services/liveRecordService';
-import { ApiError, createApiClient } from './apiClient';
+import { ApiError, apiErrorDetail, createApiClient, isApiErrorCode } from './apiClient';
 import { liveDataEnabled, normaliseApiUrl } from './config';
 import { projectFromApi, projectToApi, taskFromApi, taskToApi, unwrapList } from './serializers';
 
@@ -68,6 +68,24 @@ describe('apiClient', () => {
   it('turns FastAPI validation errors into a readable message', async () => {
     const { fetch } = fakeFetch(() => json({ detail: [{ loc: ['body', 'project_name'], msg: 'Field required' }] }, 422));
     await expect(createApiClient({ baseUrl: 'http://x', fetch }).get('/projects')).rejects.toMatchObject({ status: 422, message: 'project_name: Field required' });
+  });
+  it('reads upgrade_required as a structured 402 response with its own message', async () => {
+    const detail = { code: 'upgrade_required', label: 'Participant Pro', description: 'Add your own staff to shared projects.', message: "Adding your own staff to a builder's project is part of Participant Pro" };
+    const { fetch } = fakeFetch(() => json({ detail }, 402));
+    const error = await createApiClient({ baseUrl: 'http://x', fetch }).get('/tasks').catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 402, message: detail.message, detail });
+    expect(apiErrorDetail(error)).toEqual(detail);
+    expect(isApiErrorCode(error, 402, 'upgrade_required')).toBe(true);
+  });
+  it('reads company_people_limit as a structured 409 response with its form message', async () => {
+    const detail = { code: 'company_people_limit', message: "A free company can have up to 5 people on this builder's projects." };
+    const { fetch } = fakeFetch(() => json({ detail }, 409));
+    const error = await createApiClient({ baseUrl: 'http://x', fetch }).get('/tasks').catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, message: detail.message, detail });
+    expect(apiErrorDetail(error)).toEqual(detail);
+    expect(isApiErrorCode(error, 409, 'company_people_limit')).toBe(true);
   });
   it('retries once after a successful token refresh', async () => {
     let n = 0;
