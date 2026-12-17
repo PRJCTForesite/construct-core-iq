@@ -169,23 +169,30 @@ function useCountUp(pathname: string) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
+    let observer: MutationObserver | undefined;
     const timer = window.setTimeout(() => {
       const items = Array.from(document.querySelectorAll<HTMLElement>("main .text-2xl, main .text-3xl"))
         .filter(el => el.childNodes.length === 1 && el.firstChild?.nodeType === 3 && /^[^\d]{0,2}\d[\d,]*(\.\d+)?[^\d]{0,4}$/.test(el.textContent?.trim() ?? ""))
         .map(el => { const text = el.textContent!.trim(); const m = text.match(/\d[\d,]*(\.\d+)?/)!; return { el, text, m: m[0], value: parseFloat(m[0].replace(/,/g, "")), dec: (m[1] ?? "").length - (m[1] ? 1 : 0) }; });
+      const changed = new Set<Node>();
+      observer = new MutationObserver(records => { for (const r of records) changed.add(r.target.nodeType === 3 ? r.target.parentNode ?? r.target : r.target); });
+      for (const i of items) observer.observe(i.el, { characterData: true, childList: true, subtree: true });
       const start = performance.now();
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / 700), e = 1 - Math.pow(1 - t, 3);
         for (const i of items) {
           const node = i.el.firstChild; if (!i.el.isConnected || !node || node.nodeType !== 3) continue;
+          // A figure the app re-rendered mid-count (for example live data arriving) is left as the app set it.
+          if (changed.has(i.el)) continue;
           const n = (i.value * e).toLocaleString("en-AU", { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec });
           node.nodeValue = t === 1 ? i.text : i.text.replace(i.m, n);
         }
-        if (t < 1) frame = requestAnimationFrame(step);
+        observer?.takeRecords(); // our own writes are not app changes
+        if (t < 1) frame = requestAnimationFrame(step); else observer?.disconnect();
       };
       frame = requestAnimationFrame(step);
     }, 60);
-    return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+    return () => { clearTimeout(timer); cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [pathname]);
 }
 

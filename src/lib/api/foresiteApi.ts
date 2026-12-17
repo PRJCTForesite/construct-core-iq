@@ -23,6 +23,8 @@ export function createTasksApi(client: ApiClient) {
     create: (payload: TaskPayload) => client.post<ApiTask>(path('tasks'), payload),
     update: (id: ApiId, payload: TaskPayload) => client.put<ApiTask>(path('tasks', id), payload),
     remove: (id: ApiId) => client.delete(path('tasks', id)),
+    /** The server's own completion: sets the completed date, which its dashboard figures rely on. */
+    complete: (id: ApiId) => client.post<unknown>(`${path('tasks', id)}/complete`, {}),
   };
 }
 

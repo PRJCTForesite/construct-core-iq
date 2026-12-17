@@ -130,4 +130,27 @@ describe('live projects and tasks', () => {
     await live.save(taskFromApi(task, new Map([['7', 'Bayview Duplex']])), projects);
     expect(calls[0]).toMatchObject({ url: 'http://x/tasks/31', init: { method: 'PUT' } });
   });
+  it('sends the fields POST /projects ignores in a follow-up update', async () => {
+    const { fetch, calls } = fakeFetch(() => json(project));
+    const live = createLiveRecordService(createApiClient({ baseUrl: 'http://x', fetch }));
+    await live.save(makeRecord('Project', 'Bayview Duplex', { status: 'Active', date: '2026-12-15', startDate: '2026-02-01' }), []);
+    expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['POST http://x/projects', 'PUT http://x/projects/7']);
+    expect(JSON.parse(String(calls[1]?.init.body))).toMatchObject({ expected_completion: '2026-12-15', start_date: '2026-02-01', project_status: 'Active' });
+  });
+  it('completes a task through POST /tasks/{task_id}/complete and keeps the status wording', async () => {
+    const { fetch, calls } = fakeFetch(() => json(task));
+    const live = createLiveRecordService(createApiClient({ baseUrl: 'http://x', fetch }));
+    const record = { ...taskFromApi(task, new Map([['7', 'Bayview Duplex']])), status: 'Completed & Signed Off' };
+    await live.save(record, [projectFromApi(project)]);
+    expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['POST http://x/tasks/31/complete', 'PUT http://x/tasks/31']);
+    const body = JSON.parse(String(calls[1]?.init.body));
+    expect(body.task_status).toBe('Completed & Signed Off');
+    expect('completed_date' in body).toBe(false);
+  });
+  it('clears the completion date when a finished task is reopened', async () => {
+    const done = { ...task, task_status: 'Completed', completed_date: '2026-03-05' };
+    const record = { ...taskFromApi(done, new Map([['7', 'Bayview Duplex']])), status: 'In Progress' };
+    expect(taskToApi(record, new Map([['Bayview Duplex', 7]])).completed_date).toBeNull();
+    expect(taskToApi({ ...record, status: 'Completed & Signed Off' }, new Map([['Bayview Duplex', 7]])).completed_date).toBe('2026-03-05');
+  });
 });

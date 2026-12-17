@@ -45,6 +45,7 @@ const day = (value: unknown) => (typeof value === 'string' && value ? value.slic
 const text = (value: unknown) => (typeof value === 'string' ? value : value == null ? '' : String(value));
 const orNull = (value: string | undefined) => (value && value.trim() ? value.trim() : null);
 const DONE = /complete|signed off|done|closed/i;
+export const isDoneStatus = (status: string | null | undefined) => DONE.test(status ?? '');
 
 /** Accepts a bare array or a {items|data|results|<resource>} wrapper. */
 export function unwrapList<T>(value: unknown, resource: string): T[] {
@@ -139,7 +140,8 @@ export function taskToApi(record: PlatformRecord, projectIds: ReadonlyMap<string
     task_status: orNull(record.status),
     priority: orNull(record.priority),
     due_date: orNull(record.date),
-    completed_date: record.remote?.completedDate ?? null,
+    // A reopened task drops its completion date; a finished one keeps the date the server recorded.
+    completed_date: isDoneStatus(record.status) ? record.remote?.completedDate ?? null : null,
     work_weight: num(record.weight, 1),
   };
 }
