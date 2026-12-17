@@ -45,6 +45,12 @@ const day = (value: unknown) => (typeof value === 'string' && value ? value.slic
 const text = (value: unknown) => (typeof value === 'string' ? value : value == null ? '' : String(value));
 const orNull = (value: string | undefined) => (value && value.trim() ? value.trim() : null);
 const DONE = /complete|signed off|done|closed/i;
+/** The server counts a task towards project Completion only when task_status is exactly this. */
+export const API_TASK_DONE = 'Completed';
+/** The app's wording for a finished task; shown on screen only, never stored on the server. */
+export const APP_TASK_DONE = 'Completed & Signed Off';
+export const taskStatusFromApi = (status: string) => (status === API_TASK_DONE ? APP_TASK_DONE : status);
+export const taskStatusToApi = (status: string) => (status === APP_TASK_DONE ? API_TASK_DONE : status);
 export const isDoneStatus = (status: string | null | undefined) => DONE.test(status ?? '');
 
 /** Accepts a bare array or a {items|data|results|<resource>} wrapper. */
@@ -94,7 +100,7 @@ export function projectToApi(record: PlatformRecord): ProjectPayload {
     ...(record.remote?.valueHidden ? {} : { project_value: num(record.amount) }),
     start_date: orNull(record.startDate),
     expected_completion: orNull(record.date),
-    work_progress_percent: percent(record.progress),
+    // work_progress_percent is never sent: the server recalculates it from the project's tasks.
     project_status: orNull(record.status),
   };
   const remote = record.remote;
@@ -106,7 +112,7 @@ export function projectToApi(record: PlatformRecord): ProjectPayload {
 
 /** projectNames maps String(project_id) to the project's name, which links tasks in the UI. */
 export function taskFromApi(task: ApiTask, projectNames: ReadonlyMap<string, string>): PlatformRecord {
-  const status = text(task.task_status) || 'Pending';
+  const status = taskStatusFromApi(text(task.task_status) || 'Pending');
   return {
     ...makeRecord('Task', text(task.task_name) || `Task ${task.task_id}`, {
       project: projectNames.get(String(task.project_id)) ?? `Project ${task.project_id}`,
@@ -137,7 +143,7 @@ export function taskToApi(record: PlatformRecord, projectIds: ReadonlyMap<string
     task_name: record.title.trim(),
     task_description: orNull(record.notes),
     assigned_to: person && person !== 'Unassigned' ? person : null,
-    task_status: orNull(record.status),
+    task_status: orNull(taskStatusToApi(record.status)),
     priority: orNull(record.priority),
     due_date: orNull(record.date),
     // A reopened task drops its completion date; a finished one keeps the date the server recorded.

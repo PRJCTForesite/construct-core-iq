@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Building2, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoleExperienceFlow } from "@/components/access/AccessFlow";
 import { ACCESS_WORKSPACES } from "@/content/access";
 import { hasSession, endDemoSession } from "@/lib/session";
-import { LiveOrganisationChooser } from "@/components/access/OrganisationSwitcher";
+import { CreateCompanyPrompt, LiveOrganisationChooser, useLiveSession } from "@/components/access/OrganisationSwitcher";
+import { hasNoOrganisation } from "@/lib/services/liveAuth";
 export const Route = createFileRoute("/login/workspaces")({
   staticData: { sitemap: false },
   head: () => ({
@@ -34,9 +35,19 @@ function WorkspacesPage() {
   useEffect(() => {
     if (!hasSession()) void navigate({ to: "/login", replace: true });
   }, [navigate]);
+  // A signed-in Foresite account sees only its own organisations, never the sample workspaces.
+  const session = useLiveSession();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => setChecked(true), []);
+  if (!checked) return null;
+  if (session) return (
+    <>
+      {hasNoOrganisation(session) ? <CreateCompanyPrompt onCreated={() => void navigate({ to: "/app" })} /> : <LiveOrganisationChooser onChosen={() => void navigate({ to: "/app" })} />}
+      <div className="mt-8 text-center"><Button variant="ghost" onClick={() => { endDemoSession(); void navigate({ to: "/login" }); }}>Sign out</Button></div>
+    </>
+  );
   return (
     <>
-      <LiveOrganisationChooser onChosen={() => void navigate({ to: "/app" })} />
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-xs font-semibold uppercase tracking-widest text-azure">
           One account. Multiple organisations.

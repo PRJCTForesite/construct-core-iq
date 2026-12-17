@@ -32,7 +32,7 @@ import { inPreview } from '@/lib/preview-host';
 import { BETA_PREVIEW_KEY } from '@/content/onboarding';
 import { TEAM_ACCOUNT_EMAIL } from '@/lib/team-access';
 import { startDemoSession } from '@/lib/session';
-import { OrganisationSwitcher } from '@/components/access/OrganisationSwitcher';
+import { OrganisationSwitcher, useLiveIdentity } from '@/components/access/OrganisationSwitcher';
 
 /** Sidebar always rests as icons and opens as an overlay while the cursor is over a nav item. */
 function useSidebarMode() {
@@ -115,7 +115,8 @@ function SidebarBody({ onNavigate, compact = false }: { onNavigate?: (() => void
 
 function UserCard({ compact = false }: { compact?: boolean }) {
   const { role } = usePlatform();
-  const identity =
+  const signedIn = useLiveIdentity();
+  const identity = signedIn ? signedIn :
     role === "Client"
       ? {
           name: "Sarah Mitchell",
@@ -209,6 +210,7 @@ function TopBar({
   const [scrolled, setScrolled] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { role } = usePlatform();
+  const signedIn = useLiveIdentity();
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
@@ -254,7 +256,7 @@ function TopBar({
             </Button>
           </>
         )}
-        <Avatar initials={role === "Client" ? "SM" : DEMO_USER.initials} className="hidden sm:grid" />
+        <Avatar initials={signedIn?.initials ?? (role === "Client" ? "SM" : DEMO_USER.initials)} className="hidden sm:grid" />
       </div>
     </header>
   );
@@ -265,6 +267,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { role } = usePlatform();
+  const signedIn = useLiveIdentity();
   const sidebar = useSidebarMode();
   useEffect(() => {
     const portal = previewPortal(role);
@@ -323,7 +326,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           searchPlaceholder={searchPlaceholder}
         />
         <main className="flex-1 px-4 py-6 lg:px-6 lg:py-8">
-          <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>
+          {!signedIn && <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>}
           {role === "Client" && pathname !== "/app/client-portal" ? null : <div key={pathname} className="page-reveal">{children ?? <Outlet />}</div>}
         </main>
         <footer className="flex justify-end px-4 pb-3 lg:px-6"><ApiStatus /></footer>

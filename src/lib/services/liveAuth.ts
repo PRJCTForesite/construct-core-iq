@@ -45,6 +45,16 @@ export function activeMembership(session: LiveSession): ApiMembership | null {
 /** Trade and client companies working on another builder's projects get a restricted, read-only view. */
 export function isOutsideRole(role: unknown) { const r = roleOf(role); return r ? OUTSIDE_ROLES.has(r) : false; }
 
+/** Who is signed in and where, for the app shell: full name (email when no name is stored) and the active organisation. */
+export function liveIdentity(session: LiveSession) {
+  const parts = [session.me.first_name, session.me.last_name].map(part => (part ?? '').trim()).filter(Boolean);
+  const name = parts.join(' ') || session.me.email;
+  const initials = (parts.length ? parts.map(part => part[0] ?? '').join('') : session.me.email.slice(0, 2)).slice(0, 2).toUpperCase();
+  return { name, initials, company: activeMembership(session)?.organisation_name?.trim() || '', email: session.me.email };
+}
+/** True when the signed-in person does not belong to any organisation yet. */
+export function hasNoOrganisation(session: LiveSession) { return membershipsFromMe(session.me).length === 0; }
+
 export function liveAuthAvailable() {
   if (typeof window === 'undefined') return false;
   return liveDataEnabled({ url: API_URL, preference: readLivePreference(), isDev: import.meta.env.DEV });

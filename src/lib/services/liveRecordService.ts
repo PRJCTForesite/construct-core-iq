@@ -1,11 +1,20 @@
 import type { PlatformRecord, RecordKind } from '@/content/platform';
 import type { ApiClient } from '@/lib/api/apiClient';
 import { createProjectsApi, createTasksApi } from '@/lib/api/foresiteApi';
-import { isDoneStatus, projectFromApi, projectToApi, taskFromApi, taskToApi, type ApiId } from '@/lib/api/serializers';
+import { API_TASK_DONE, projectFromApi, projectToApi, taskFromApi, taskToApi, type ApiId } from '@/lib/api/serializers';
 
 /** Only these modules are approved for the live FastAPI service. */
 export const LIVE_KINDS: readonly RecordKind[] = ['Project', 'Task'];
 export const isLiveKind = (kind: RecordKind) => LIVE_KINDS.includes(kind);
+
+/**
+ * Project choice for a live task form: while the first load runs nothing can be chosen,
+ * and saving waits until the task points at one of the person's real projects.
+ */
+export function liveTaskProject(status: string, liveProjects: readonly string[], project: string) {
+  const loading = status === 'connecting';
+  return { loading, canSave: !loading && Boolean(project) && liveProjects.includes(project) };
+}
 
 export function createLiveRecordService(client: ApiClient) {
   const projects = createProjectsApi(client);
@@ -34,12 +43,12 @@ export function createLiveRecordService(client: ApiClient) {
         const made = record.remote ? null : await tasks.create(payload);
         const id = record.remote?.id ?? made?.task_id;
         if (id === undefined) throw new Error('The Foresite server did not return the new task.');
-        const finishing = isDoneStatus(payload.task_status) && !record.remote?.completedDate;
+        const finishing = payload.task_status === API_TASK_DONE && !record.remote?.completedDate;
         if (!finishing) return made && (made.task_status ?? null) === (payload.task_status ?? null) ? made : tasks.update(id, payload);
-        // Only POST /tasks/{id}/complete records the completion date; the update then restores the app's status wording.
-        await tasks.complete(id);
-        const { completed_date: _unset, ...rest } = payload;
-        return tasks.update(id, rest);
+        // Other edits are saved first; POST /tasks/{id}/complete then records the date and leaves the status as "Completed".
+        // Nothing is sent after it, so the server's stored status keeps counting towards project Completion.
+        if (!made) await tasks.update(id, payload);
+        return tasks.complete(id);
       }
       throw new Error(`${record.kind} records are not connected to the Foresite server yet.`);
     },

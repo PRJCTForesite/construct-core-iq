@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '@/lib/api/apiClient';
 import { projectFromApi, projectToApi } from '@/lib/api/serializers';
-import { accountFromMe, activeOrganisationId, isOrganisationError, isOutsideRole, isSessionExpired, liveRegister, liveSignIn, needsOrganisationChoice, type ApiMe, type LiveSession } from './liveAuth';
+import { accountFromMe, activeOrganisationId, hasNoOrganisation, liveIdentity, isOrganisationError, isOutsideRole, isSessionExpired, liveRegister, liveSignIn, needsOrganisationChoice, type ApiMe, type LiveSession } from './liveAuth';
 import { ApiError } from '@/lib/api/apiClient';
 
 const multi: ApiMe = { user_id: 4, email: 'sam@example.com', organisation_id: null, organisation_name: null, role: null, needs_organisation_selection: true, active_organisation_id: null,
@@ -74,5 +74,24 @@ describe('hosted API account replies', () => {
   it('does not treat a 401 as an expired session when nobody is signed in', () => {
     expect(isSessionExpired(new ApiError('Unauthorized', 401, 'Unauthorized'))).toBe(false);
     expect(isSessionExpired(new ApiError('Forbidden', 403))).toBe(false);
+  });
+});
+
+describe('live identity (no sample names in live mode)', () => {
+  const session = (me: ApiMe, organisationId?: string): LiveSession => ({ token: 't', me, at: 0, ...(organisationId ? { organisationId } : {}) });
+  it('shows the signed-in name and the active organisation', () => {
+    expect(liveIdentity(session({ ...multi, first_name: 'Sam', last_name: 'Patel' }, '2'))).toEqual({ name: 'Sam Patel', initials: 'SP', company: 'ABC Electrical', email: 'sam@example.com' });
+  });
+  it('falls back to the email when no name is stored', () => {
+    const who = liveIdentity(session({ ...single, first_name: '', last_name: null }));
+    expect(who.name).toBe('jo@example.com');
+    expect(who.initials).toBe('JO');
+    expect(who.company).toBe('XYZ Builders');
+  });
+  it('recognises a person with no organisation, who is asked to create their company', () => {
+    const none: ApiMe = { user_id: 9, email: 'new@example.com', organisation_id: null, memberships: [] };
+    expect(hasNoOrganisation(session(none))).toBe(true);
+    expect(hasNoOrganisation(session(single))).toBe(false);
+    expect(liveIdentity(session(none)).company).toBe('');
   });
 });

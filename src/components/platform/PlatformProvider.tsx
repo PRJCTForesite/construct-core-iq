@@ -6,7 +6,7 @@ import { makeRecord, type PlatformRecord, type RecordKind } from '@/content/plat
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, isLiveKind, LIVE_KINDS } from '@/lib/services/liveRecordService';
 import { ApiError, createApiClient, isApiErrorCode } from '@/lib/api/apiClient';
-import { activeMembership, isOrganisationError, isOutsideRole, isSessionExpired, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
+import { activeMembership, hasNoOrganisation, isOrganisationError, isOutsideRole, isSessionExpired, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
 import { API_URL, liveDataEnabled, readLivePreference, writeLivePreference } from '@/lib/api/config';
 import { authService } from '@/lib/services/authService';
 import { canUseModule } from '@/lib/services/permissionsService';
@@ -36,15 +36,18 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const serviceRef = useRef(service); serviceRef.current = service;
   const recordsRef = useRef(records); recordsRef.current = records;
   const databaseMode = useRef(false);
+  // False until the chosen organisation's projects and tasks have arrived at least once.
+  const loaded = useRef(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const live = useMemo(() => (API_URL ? createLiveRecordService(createApiClient({ baseUrl: API_URL, getAccessToken: liveAccessToken, getOrganisationId: liveOrganisationId })) : null), []);
 
   const refreshLive = useCallback(async (quiet = false) => {
     if (!live) return;
-    if (!quiet) setLiveData(state => ({ ...state, status: databaseMode.current ? 'live' : 'connecting', message: '' }));
+    if (!quiet) setLiveData(state => ({ ...state, status: loaded.current ? 'live' : 'connecting', message: '' }));
     try {
       const rows = await live.load();
       databaseMode.current = true;
+      loaded.current = true;
       setRecords(serviceRef.current.replaceKinds(LIVE_KINDS, rows));
       setLiveData(state => ({ ...state, status: 'live', message: '', lastSynced: new Date().toISOString(), counts: { projects: rows.filter(r => r.kind === 'Project').length, tasks: rows.filter(r => r.kind === 'Task').length } }));
     } catch (error) {
@@ -59,7 +62,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     if (preview === 'administrator') { setRoleState('Administrator'); setPermissions(rolePermissions('Administrator')); }
     else if (preview === 'client' || preview === 'trade') { const r = preview === 'client' ? 'Client' : 'Trade'; setRoleState(r); setPermissions(rolePermissions(r)); }
     setOutsideCompany(readOutside());
-    if (liveDataEnabled({ url: API_URL, preference: readLivePreference(), isDev: import.meta.env.DEV })) void refreshLive();
+    if (!liveDataEnabled({ url: API_URL, preference: readLivePreference(), isDev: import.meta.env.DEV })) return;
+    // Someone with no organisation has nothing to load: they set up their company first.
+    const session = readLiveSession();
+    if (session && hasNoOrganisation(session)) { sendToChooser(); return; }
+    // A signed-in person never sees sample projects or tasks, even while their own are loading.
+    if (session) { databaseMode.current = true; setRecords(serviceRef.current.replaceKinds(LIVE_KINDS, [])); }
+    void refreshLive();
   }, [refreshLive]);
 
   // Switching organisation drops cached projects and tasks, then reloads them for the new organisation.
@@ -69,6 +78,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       for (const timer of timers.current.values()) clearTimeout(timer);
       timers.current.clear();
       if (!databaseMode.current) return;
+      loaded.current = false;
       setRecords(serviceRef.current.replaceKinds(LIVE_KINDS, []));
       setLiveData(state => ({ ...state, counts: { projects: 0, tasks: 0 } }));
       void refreshLive();
@@ -137,7 +147,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const draft = makeRecord(kind, '');
     // In database mode, link new records to a real project rather than a sample name.
     const firstProject = databaseMode.current ? records.find(r => r.kind === 'Project') : undefined;
-    const linked = firstProject && kind !== 'Project' ? { ...draft, project: firstProject.title } : draft;
+    // While live projects are still loading nothing is pre-filled, so a sample project can never be chosen.
+    const linked = kind === 'Project' ? draft : firstProject ? { ...draft, project: firstProject.title } : databaseMode.current && isLiveKind(kind) ? { ...draft, project: '' } : draft;
     // Database records start without sample defaults (demo person, fixed date).
     edit(databaseMode.current && isLiveKind(kind) ? { ...linked, date: '', person: 'Unassigned', responsible: '', notified: '' } : linked);
   };
@@ -146,6 +157,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const disconnectLiveData = () => {
     writeLivePreference('off');
     databaseMode.current = false;
+    loaded.current = false;
     setRecords(service.restoreSamples(LIVE_KINDS));
     setLiveData(state => ({ ...state, status: 'off', message: '', counts: { projects: 0, tasks: 0 } }));
   };

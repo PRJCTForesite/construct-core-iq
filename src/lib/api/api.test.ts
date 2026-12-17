@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRecord } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
-import { createLiveRecordService, LIVE_KINDS } from '@/lib/services/liveRecordService';
+import { createLiveRecordService, LIVE_KINDS, liveTaskProject } from '@/lib/services/liveRecordService';
 import { ApiError, apiErrorDetail, createApiClient, isApiErrorCode, readApiError } from './apiClient';
 import { isLocalAddress, liveDataEnabled, normaliseApiUrl } from './config';
 import { projectFromApi, projectToApi, taskFromApi, taskToApi, unwrapList } from './serializers';
@@ -48,7 +48,7 @@ describe('serializers', () => {
     const record = projectFromApi(project);
     expect(record.remote?.id).toBe(7);
     expect(record).toMatchObject({ kind: 'Project', title: 'Bayview Duplex', amount: 650000, progress: 42, date: '2026-12-15', startDate: '2026-02-01', address: '1 Bay St', status: 'Active' });
-    expect(projectToApi(record)).toEqual({ project_name: 'Bayview Duplex', project_address: '1 Bay St', project_value: 650000, start_date: '2026-02-01', expected_completion: '2026-12-15', work_progress_percent: 42, project_status: 'Active', organisation_id: 2, client_id: 9, programme_progress_percent: 50 });
+    expect(projectToApi(record)).toEqual({ project_name: 'Bayview Duplex', project_address: '1 Bay St', project_value: 650000, start_date: '2026-02-01', expected_completion: '2026-12-15', project_status: 'Active', organisation_id: 2, client_id: 9, programme_progress_percent: 50 });
   });
   it('uses task_id as the task identifier and links tasks to projects by project_id', () => {
     const record = taskFromApi(task, new Map([['7', 'Bayview Duplex']]));
@@ -137,20 +137,48 @@ describe('live projects and tasks', () => {
     expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['POST http://x/projects', 'PUT http://x/projects/7']);
     expect(JSON.parse(String(calls[1]?.init.body))).toMatchObject({ expected_completion: '2026-12-15', start_date: '2026-02-01', project_status: 'Active' });
   });
-  it('completes a task through POST /tasks/{task_id}/complete and keeps the status wording', async () => {
+  it('never sends work_progress_percent for a project: the server works it out from tasks', async () => {
+    const { fetch, calls } = fakeFetch(() => json(project));
+    const live = createLiveRecordService(createApiClient({ baseUrl: 'http://x', fetch }));
+    await live.save(makeRecord('Project', 'New Build', { status: 'Active', progress: 80 }), []);
+    await live.save({ ...projectFromApi(project), progress: 99 }, []);
+    expect(calls).toHaveLength(3);
+    for (const call of calls) expect('work_progress_percent' in JSON.parse(String(call.init.body))).toBe(false);
+  });
+  it('stores a finished task as "Completed" and shows it as "Completed & Signed Off"', () => {
+    const names = new Map([['7', 'Bayview Duplex']]);
+    const shown = taskFromApi({ ...task, task_status: 'Completed', completed_date: '2026-03-05' }, names);
+    expect(shown.status).toBe('Completed & Signed Off');
+    expect(shown.progress).toBe(100);
+    expect(taskToApi(shown, new Map([['Bayview Duplex', 7]])).task_status).toBe('Completed');
+    expect(taskFromApi(task, names).status).toBe('In Progress');
+  });
+  it('completes a task with POST /tasks/{task_id}/complete last, never changing the stored status afterwards', async () => {
     const { fetch, calls } = fakeFetch(() => json(task));
     const live = createLiveRecordService(createApiClient({ baseUrl: 'http://x', fetch }));
     const record = { ...taskFromApi(task, new Map([['7', 'Bayview Duplex']])), status: 'Completed & Signed Off' };
     await live.save(record, [projectFromApi(project)]);
-    expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['POST http://x/tasks/31/complete', 'PUT http://x/tasks/31']);
-    const body = JSON.parse(String(calls[1]?.init.body));
-    expect(body.task_status).toBe('Completed & Signed Off');
-    expect('completed_date' in body).toBe(false);
+    expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['PUT http://x/tasks/31', 'POST http://x/tasks/31/complete']);
+    expect(JSON.parse(String(calls[0]?.init.body)).task_status).toBe('Completed');
+    for (const call of calls) expect(String(call.init.body)).not.toContain('Signed Off');
+  });
+  it('completes a brand-new task straight after creating it', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ ...task, task_status: 'Pending' }));
+    const live = createLiveRecordService(createApiClient({ baseUrl: 'http://x', fetch }));
+    await live.save(makeRecord('Task', 'Final clean', { project: 'Bayview Duplex', status: 'Completed & Signed Off' }), [projectFromApi(project)]);
+    expect(calls.map(c => `${c.init.method} ${c.url}`)).toEqual(['POST http://x/tasks', 'POST http://x/tasks/31/complete']);
   });
   it('clears the completion date when a finished task is reopened', async () => {
     const done = { ...task, task_status: 'Completed', completed_date: '2026-03-05' };
     const record = { ...taskFromApi(done, new Map([['7', 'Bayview Duplex']])), status: 'In Progress' };
     expect(taskToApi(record, new Map([['Bayview Duplex', 7]])).completed_date).toBeNull();
     expect(taskToApi({ ...record, status: 'Completed & Signed Off' }, new Map([['Bayview Duplex', 7]])).completed_date).toBe('2026-03-05');
+  });
+  it('keeps a new task unsaveable while projects load and until a real project is chosen', () => {
+    expect(liveTaskProject('connecting', [], '')).toEqual({ loading: true, canSave: false });
+    expect(liveTaskProject('connecting', ['Bayview Duplex'], 'Bayview Duplex').canSave).toBe(false);
+    expect(liveTaskProject('live', ['Bayview Duplex'], '')).toEqual({ loading: false, canSave: false });
+    expect(liveTaskProject('live', ['Bayview Duplex'], 'Smith Residence').canSave).toBe(false);
+    expect(liveTaskProject('live', ['Bayview Duplex'], 'Bayview Duplex').canSave).toBe(true);
   });
 });

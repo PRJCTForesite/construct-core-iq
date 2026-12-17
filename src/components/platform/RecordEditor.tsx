@@ -15,7 +15,7 @@ import {
   type PlatformRecord,
 } from "@/content/platform";
 import { usePlatform } from "./PlatformProvider";
-import { isLiveKind } from '@/lib/services/liveRecordService';
+import { isLiveKind, liveTaskProject } from '@/lib/services/liveRecordService';
 import { clampWeight, weightedProgress, canSignOff } from '@/content/workflow';
 import { HealthBadge } from '@/components/app/WorkflowControls';
 import { DefectPhoto } from '@/components/app/DefectPhoto';
@@ -48,7 +48,11 @@ export function RecordEditor() {
   const update = (key: keyof PlatformRecord, value: string | number | boolean) =>
     setDraft((d) => (d ? { ...d, [key]: value } : d));
   // Database mode: only fields stored by the Foresite server are offered, so nothing is silently lost.
-  const inDatabase = isLiveKind(draft.kind) && (liveData.status === 'live' || (liveData.status === 'error' && Boolean(liveData.lastSynced)));
+  // The first live load is still running: database fields are shown, but no project can be chosen or saved yet.
+  const loadingLive = isLiveKind(draft.kind) && liveData.status === 'connecting';
+  const inDatabase = isLiveKind(draft.kind) && (loadingLive || liveData.status === 'live' || (liveData.status === 'error' && Boolean(liveData.lastSynced)));
+  const liveProjects = records.filter((r) => r.kind === 'Project' && r.remote).map((r) => r.title);
+  const needsProject = inDatabase && draft.kind === 'Task' && !liveTaskProject(liveData.status, liveProjects, draft.project).canSave;
   const communicationApp = COMMUNICATION_APPS.find(app => app.name === draft.category);
   const draftLink = communicationApp ? communicationDraftLink(communicationApp.id, communicationApp.type === 'Email' ? draft.email : draft.phone, draft.title, draft.notes) : null;
   const eventClashes = draft.kind === 'Event' ? clashesForRecord(records, draft) : [];
@@ -124,18 +128,19 @@ export function RecordEditor() {
           <div className="grid grid-cols-2 gap-3">
             {draft.kind !== 'Project' && <label className="grid gap-1.5 text-xs">
               Project
-              <Choice
+              {loadingLive ? <Input aria-label="Project" aria-busy="true" disabled readOnly value="Loading projects…" /> : <Choice
                 label="Project"
                 value={draft.project}
-                options={[
+                options={inDatabase ? [...new Set([...liveProjects, ...(draft.project && records.some((r) => r.id === draft.id) ? [draft.project] : [])])] : [
                   ...new Set([
-                    ...(inDatabase ? [] : PROJECT_NAMES),
+                    ...PROJECT_NAMES,
                     ...records.filter((r) => r.kind === "Project").map((r) => r.title),
                     draft.project,
                   ]),
                 ]}
                 onChange={(v) => update("project", v)}
-              />
+              />}
+              {needsProject && <span role="status" className="text-muted-foreground">{loadingLive ? 'Loading your projects…' : liveProjects.length ? 'Choose a project to save this task.' : 'Add a project first, then create its tasks.'}</span>}
             </label>}
             <label className="grid gap-1.5 text-xs">
               Status
@@ -149,7 +154,7 @@ export function RecordEditor() {
             {inDatabase && draft.kind === 'Project' ? null : ['Task','Defect'].includes(draft.kind) ? <label className="grid gap-1.5 text-xs">Assign user, trade or supervisor<Choice label="Assign user, trade or supervisor" value={draft.person} options={[...new Set([draft.person,'Unassigned',...users.filter(u=>!['Client','Guest'].includes(u.role)).map(u=>u.name),...records.filter(r=>r.kind==='Trade').map(r=>r.title)])]} onChange={v=>update('person',v)}/></label> : <AssignedPartyPicker value={draft.person} onChange={v=>update('person',v)} />}
             {input("date", inDatabase ? (draft.kind === 'Project' ? 'Expected completion' : 'Due date') : "Date", "date")}
             {inDatabase && draft.kind === 'Task' && <label className="grid gap-1.5 text-xs">Priority<Choice label="Priority" value={draft.priority || 'Medium'} options={[...new Set(['Low', 'Medium', 'High', 'Critical', ...(draft.priority ? [draft.priority] : [])])]} onChange={(v) => update('priority', v)} /></label>}
-            {inDatabase && draft.kind === 'Project' && <>{input('startDate', 'Start date', 'date')}{input('progress', 'Work progress (%)', 'number')}</>}
+            {inDatabase && draft.kind === 'Project' && <>{input('startDate', 'Start date', 'date')}<label className="grid gap-1.5 text-xs font-medium">Completion (%)<Input aria-describedby="completion-source" readOnly disabled value={String(draft.progress)} /><span id="completion-source" className="font-normal text-muted-foreground">Worked out from this project's tasks.</span></label></>}
           </div>
           {inDatabase && draft.kind === 'Project' && <label className="grid gap-1.5 text-xs font-medium">Site address<Input value={draft.address ?? ''} onChange={(e) => update('address', e.target.value)} /></label>}
           {draft.kind === "Task" && (
@@ -246,7 +251,7 @@ export function RecordEditor() {
               Cancel
             </Button>
             <Button
-              disabled={(inDatabase && liveData.saving) || !can(module, records.some((r) => r.id === draft.id) ? "Edit" : "Create")}
+              disabled={(inDatabase && liveData.saving) || loadingLive || needsProject || !can(module, records.some((r) => r.id === draft.id) ? "Edit" : "Create")}
               type="submit"
             >
               {draft.kind === 'Communication' ? 'Save Communication' : inDatabase && liveData.saving ? 'Saving…' : 'Save'}
