@@ -1,9 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, ChevronDown, Eye, FolderInput, LayoutTemplate, Minus, MoreHorizontal, LayoutDashboard, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, FolderInput, LayoutTemplate, Minus, MoreHorizontal, LayoutDashboard, Plus, Users, RotateCcw, Trash2, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { DASHBOARD_PRESETS, packRows, presetLayout, type Placement } from '@/lib/dashboard-presets';
@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { authService } from '@/lib/services/authService';
 import { GROUP_ACCENTS, moveWidget, normaliseLayout, preferenceKey, type DashboardGroup, type DashboardLayout, type GroupAccent, type WidgetId, type WidgetOptions, type WidgetSize, type WidgetColour } from '@/lib/workspace-preferences';
 import { cn } from '@/lib/utils';
+import type { ApiDashboard, ApiDashboardDefault, DashboardApi, DashboardSource } from '@/lib/api/foresiteApi';
+import { canManageDefaults, collapsedSections, dashboardSaveBody, DEFAULT_ROLES, layoutSourceLabel, resolveDashboardLayout } from '@/lib/dashboard-live';
 import { FitToWidget } from './FitToWidget';
 
 export type DashboardWidget = { id: WidgetId; title: string; size?: 'small' | 'wide'; group?: string; content: ReactNode | ((size: WidgetSize) => ReactNode) };
@@ -61,7 +63,17 @@ function PresetPreview({ id }: { id: string }) {
   })}</div>;
 }
 
-export function DashboardWidgets({ widgets, sections = [] }: { widgets: DashboardWidget[]; sections?: DashboardSection[] }) {
+/** Present only in live mode: the layout then loads from and saves to the signed-in person's account. */
+export type DashboardAccount = { api: DashboardApi; organisationId: string | null; role: string | null; onError: (error: unknown) => boolean };
+const SAVE_FAILED = 'Could not save to your account. Your layout is kept on this device for now.';
+
+export function DashboardWidgets({ widgets, sections = [], account }: { widgets: DashboardWidget[]; sections?: DashboardSection[]; account?: DashboardAccount }) {
+  const [source, setSource] = useState<DashboardSource | null>(null);
+  const [defaults, setDefaults] = useState<ApiDashboardDefault[]>([]);
+  const accountRef = useRef(account); accountRef.current = account;
+  const savedRef = useRef<DashboardLayout | null>(null);
+  const keysRef = useRef<{ layout: string; folds: string } | null>(null);
+  const foldTimer = useRef<{ timer: ReturnType<typeof setTimeout>; run: () => void } | null>(null);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [sectionKey, setSectionKey] = useState<string | null>(null);
   const [layout, setLayout] = useState<DashboardLayout>(() => presetLayout('overview'));
@@ -72,15 +84,53 @@ export function DashboardWidgets({ widgets, sections = [] }: { widgets: Dashboar
   const [status, setStatus] = useState('');
   const [ready, setReady] = useState(false);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const api = account?.api, organisationId = account?.organisationId ?? null;
+  const writeLocal = (next: DashboardLayout, folds: string[]) => { const keys = keysRef.current; if (!keys) return; try { localStorage.setItem(keys.layout, JSON.stringify(next)); localStorage.setItem(keys.folds, JSON.stringify(folds)); } catch { /* session only */ } };
+  const markUnsynced = (pending: boolean) => { const keys = keysRef.current; if (!keys) return; try { if (pending) localStorage.setItem(`${keys.layout}:unsynced`, '1'); else localStorage.removeItem(`${keys.layout}:unsynced`); } catch { /* session only */ } };
+  const applyRemote = (dashboard: ApiDashboard) => {
+    const next = resolveDashboardLayout(dashboard), folds = collapsedSections(dashboard.collapsed_sections);
+    setLayout(next); setSaved(next); setCollapsed(folds); setSource(dashboard.source);
+    writeLocal(next, folds); markUnsynced(false);
+  };
+  /** Saves to the account; on failure the device copy is flagged so it is sent again next time. */
+  const push = async (next: DashboardLayout, folds: string[]) => {
+    const current = accountRef.current;
+    if (!current) return true;
+    try { const result = await current.api.saveMine(dashboardSaveBody(next, folds)); setSource(result?.source ?? 'personal'); markUnsynced(false); return true; }
+    catch (error) { if (!current.onError(error)) markUnsynced(true); return false; }
+  };
+  savedRef.current = saved;
   useEffect(() => {
     const user = authService.getCurrentUser();
     setReady(true);
     if (!user) return;
-    const key = preferenceKey(user.id, 'dashboard'); setStorageKey(key);
-    const folds = preferenceKey(user.id, 'dashboard-sections'); setSectionKey(folds);
-    try { const value: unknown = JSON.parse(localStorage.getItem(folds) || '[]'); if (Array.isArray(value)) setCollapsed(value.filter((id): id is string => typeof id === 'string')); } catch { /* default open */ }
-    try { const stored = localStorage.getItem(key); if (stored) { const restored = normaliseLayout(JSON.parse(stored)); setLayout(restored); setSaved(restored); } } catch { setStatus('Your default layout is ready.'); }
-  }, []);
+    // Each company has its own layout, so the offline copy is kept per organisation in live mode.
+    const suffix = api && organisationId ? `:${organisationId}` : '';
+    const key = preferenceKey(user.id, `dashboard${suffix}`); setStorageKey(key);
+    const folds = preferenceKey(user.id, `dashboard-sections${suffix}`); setSectionKey(folds);
+    keysRef.current = { layout: key, folds };
+    let local = presetLayout('overview'), localFolds: string[] = [], stored = false;
+    try { const value: unknown = JSON.parse(localStorage.getItem(folds) || '[]'); localFolds = collapsedSections(value); } catch { /* default open */ }
+    try { const raw = localStorage.getItem(key); if (raw) { local = normaliseLayout(JSON.parse(raw)); stored = true; } } catch { setStatus('Your default layout is ready.'); }
+    setCollapsed(localFolds); setLayout(local); setSaved(local); setEditing(false); setSource(null);
+    if (!api) return;
+    let cancelled = false;
+    let unsynced = false;
+    try { unsynced = stored && localStorage.getItem(`${key}:unsynced`) === '1'; } catch { /* treat as synced */ }
+    // A layout that could not be saved earlier is sent again before the account copy is trusted.
+    if (unsynced) void push(local, localFolds).then(ok => { if (!ok && !cancelled) setStatus(SAVE_FAILED); });
+    else api.mine().then(dashboard => { if (!cancelled && dashboard) applyRemote(dashboard); }).catch(error => { if (!cancelled) accountRef.current?.onError(error); });
+    return () => { cancelled = true; };
+  }, [api, organisationId]);
+  // A pending fold save is sent straight away when leaving the page.
+  useEffect(() => () => { const pending = foldTimer.current; if (pending) { clearTimeout(pending.timer); foldTimer.current = null; pending.run(); } }, []);
+  const manageDefaults = Boolean(account) && canManageDefaults(account?.role);
+  useEffect(() => {
+    if (!editing || !manageDefaults || !api) return;
+    let cancelled = false;
+    api.defaults().then(list => { if (!cancelled) setDefaults(list); }).catch(error => { if (!cancelled) accountRef.current?.onError(error); });
+    return () => { cancelled = true; };
+  }, [editing, manageDefaults, api, organisationId]);
   const groups: DashboardGroup[] = layout.groups ?? presetLayout('overview').groups ?? [];
   const groupOf = (id: WidgetId) => { const g = layout.assign?.[id] ?? widgets.find(w => w.id === id)?.group; return g && groups.some(x => x.id === g) ? g : groups[0]?.id ?? ''; };
   const visible = layout.order.flatMap(id => { const widget = widgets.find(widget => widget.id === id); return widget && !layout.hidden.includes(id) ? [widget] : []; });
@@ -92,7 +142,13 @@ export function DashboardWidgets({ widgets, sections = [] }: { widgets: Dashboar
   });
   const moveTo = (id: WidgetId, group: string) => editGroups((g, assign) => ({ groups: g, assign: { ...assign, [id]: group } }));
   function toggleSection(id: string) {
-    setCollapsed(current => { const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]; try { if (sectionKey) localStorage.setItem(sectionKey, JSON.stringify(next)); } catch { /* session only */ } return next; });
+    const next = collapsed.includes(id) ? collapsed.filter(item => item !== id) : [...collapsed, id];
+    setCollapsed(next);
+    try { if (sectionKey) localStorage.setItem(sectionKey, JSON.stringify(next)); } catch { /* session only */ }
+    if (!account) return;
+    if (foldTimer.current) clearTimeout(foldTimer.current.timer);
+    const run = () => { void push(savedRef.current ?? saved, next).then(ok => { if (!ok) setStatus(SAVE_FAILED); }); };
+    foldTimer.current = { run, timer: setTimeout(() => { foldTimer.current = null; run(); }, 1000) };
   }
   const grid = (items: DashboardWidget[]) => {
     const sized = items.map(w => ({ id: w.id, size: sizeOf(w) }));
@@ -102,22 +158,52 @@ export function DashboardWidgets({ widgets, sections = [] }: { widgets: Dashboar
     </SortableContext>;
   };
   function save() {
-    try {
-      if (!storageKey) throw new Error('No account');
-      const upgraded = normaliseLayout(layout);
-      localStorage.setItem(storageKey, JSON.stringify(upgraded)); setLayout(upgraded); setSaved(upgraded); setEditing(false); setStatus('Layout saved for this account in this browser.');
-    } catch { setStatus('Could not save your layout. Browser storage may be unavailable; try again.'); }
+    const upgraded = normaliseLayout(layout);
+    let stored = true;
+    try { if (!storageKey) throw new Error('No account'); localStorage.setItem(storageKey, JSON.stringify(upgraded)); } catch { stored = false; }
+    if (!account) {
+      if (stored) { setLayout(upgraded); setSaved(upgraded); setEditing(false); setStatus('Layout saved for this account in this browser.'); }
+      else setStatus('Could not save your layout. Browser storage may be unavailable; try again.');
+      return;
+    }
+    setLayout(upgraded); setSaved(upgraded); setEditing(false); setStatus('Saving your layout…');
+    void push(upgraded, collapsed).then(ok => setStatus(ok ? 'Layout saved to your account.' : SAVE_FAILED));
+  }
+  function reset() {
+    if (!account) { setLayout(presetLayout('overview')); return; }
+    account.api.resetMine()
+      .then(dashboard => { if (dashboard) applyRemote(dashboard); setEditing(false); setStatus('Layout reset to the default for your role.'); })
+      .catch(error => { if (!account.onError(error)) setStatus('Could not reset your layout. Try again.'); });
+  }
+  const roleHasDefault = (role: string) => defaults.some(item => item.role.toLowerCase() === role.toLowerCase());
+  function saveDefault(role: string) {
+    if (!account) return;
+    const next = normaliseLayout(layout);
+    account.api.saveDefault(role, next)
+      .then(() => { setDefaults(current => [...current.filter(item => item.role.toLowerCase() !== role.toLowerCase()), { role, layout: next }]); setStatus(`Saved as the default for ${role}. People who have customised their own layout keep it.`); })
+      .catch(error => { if (!account.onError(error)) setStatus(`Could not save the default for ${role}. Try again.`); });
+  }
+  function removeDefault(role: string) {
+    if (!account) return;
+    account.api.removeDefault(role)
+      .then(() => { setDefaults(current => current.filter(item => item.role.toLowerCase() !== role.toLowerCase())); setStatus(`Default for ${role} removed.`); })
+      .catch(error => { if (!account.onError(error)) setStatus(`Could not remove the default for ${role}. Try again.`); });
   }
   return <div className="space-y-4">
     <div className="-mt-2 flex flex-wrap items-center justify-end gap-2">
-      {editing && <p className="mr-auto text-xs text-muted-foreground">{visible.length} visible widgets · browser-only preferences</p>}
+      {editing && <p className="mr-auto text-xs text-muted-foreground">{visible.length} visible widgets{account ? '' : ' · browser-only preferences'}</p>}
       {editing ? <>
         <Popover open={presetsOpen} onOpenChange={setPresetsOpen}><PopoverTrigger asChild><Button variant="outline" size="sm"><LayoutTemplate /> Presets</Button></PopoverTrigger>
           <PopoverContent align="end" className="w-[min(92vw,34rem)] p-3"><p className="mb-2 text-sm font-semibold">Dashboard presets</p><p className="mb-3 text-xs text-muted-foreground">Pick a starting layout, then adjust it. Nothing changes until you save.</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{DASHBOARD_PRESETS.map(preset => <button key={preset.id} type="button" className="rounded-xl border border-border bg-card p-2.5 text-left transition hover:border-azure focus-visible:ring-2 focus-visible:ring-azure" onClick={() => { setLayout(presetLayout(preset.id)); setPresetsOpen(false); setStatus(`${preset.name} preset applied — save to keep it.`); }}>
               <PresetPreview id={preset.id} /><p className="mt-2 text-sm font-medium">{preset.name}</p><p className="text-xs text-muted-foreground">{preset.description}</p></button>)}</div>
           </PopoverContent></Popover>
-        <Button variant="ghost" size="icon-sm" aria-label="Reset dashboard layout" title="Reset to default" onClick={() => setLayout(presetLayout('overview'))}><RotateCcw /></Button><Button variant="outline" size="sm" onClick={() => { setLayout(saved); setEditing(false); setStatus(''); }}><X /> Cancel</Button><Button size="sm" onClick={save}><Check /> Save layout</Button></> : <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" disabled={!storageKey} onClick={() => { setEditing(true); setStatus(''); }}><LayoutDashboard className="size-3.5" /> Edit dashboard</Button>}
+        <Button variant="ghost" size="icon-sm" aria-label="Reset dashboard layout" title="Reset to default" onClick={reset}><RotateCcw /></Button><Button variant="outline" size="sm" onClick={() => { setLayout(saved); setEditing(false); setStatus(''); }}><X /> Cancel</Button>{manageDefaults && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm"><Users /> Save as default for…</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel>Save this layout as the default for</DropdownMenuLabel>
+          {DEFAULT_ROLES.map(role => <DropdownMenuItem key={role} onSelect={() => saveDefault(role)}><span className="flex-1">{role}</span>{roleHasDefault(role) && <span className="text-xs text-muted-foreground">Has a default</span>}</DropdownMenuItem>)}
+          {defaults.length > 0 && <><DropdownMenuSeparator /><DropdownMenuLabel>Roles with a default</DropdownMenuLabel>
+            {defaults.map(item => <DropdownMenuItem key={item.role} aria-label={`Remove default for ${item.role}`} onSelect={() => removeDefault(item.role)}><span className="flex-1">{item.role}</span><span className="flex items-center gap-1 text-xs text-destructive"><Trash2 className="size-3.5" /> Remove</span></DropdownMenuItem>)}</>}
+        </DropdownMenuContent></DropdownMenu>}<Button size="sm" onClick={save}><Check /> Save layout</Button></> : <>{account && source && <span data-testid="layout-source" className="text-xs text-muted-foreground">{layoutSourceLabel(source, account.role)}</span>}<Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" disabled={!storageKey} onClick={() => { setEditing(true); setStatus(''); }}><LayoutDashboard className="size-3.5" /> Edit dashboard</Button></>}
     </div>
     {editing && layout.hidden.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Hidden widgets">{layout.hidden.map(id => <Button key={id} variant="outline" size="sm" onClick={() => setLayout(current => ({ ...current, hidden: current.hidden.filter(item => item !== id) }))}><Eye />{widgets.find(widget => widget.id === id)?.title}</Button>)}</div>}
     <p role="status" className={cn('text-xs text-muted-foreground', !status && 'sr-only')}>{status}</p>

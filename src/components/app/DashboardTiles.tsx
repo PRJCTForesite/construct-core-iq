@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 const STATUS_TONE: Record<string, Tone | undefined> = { "At Risk": "warn", Delayed: "bad", "On Track": "good" };
 const count = (n: number, word: string) => `${n} ${word}`;
 
-function MiniTile({ label, icon, value, unit, tone, sub, children }: { label: string; icon?: NavIcon | undefined; value: ReactNode; unit?: string | undefined; tone?: Tone | undefined; sub?: ReactNode; children?: ReactNode }) {
+export function MiniTile({ label, icon, value, unit, tone, sub, children }: { label: string; icon?: NavIcon | undefined; value: ReactNode; unit?: string | undefined; tone?: Tone | undefined; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-3 shadow-panel">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5">
