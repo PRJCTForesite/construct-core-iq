@@ -1,3 +1,4 @@
+import { ApiStatus } from "@/components/app/ApiStatus";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Menu, Plus, Search, Sparkles, LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -318,6 +319,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>
           {role === "Client" && pathname !== "/app/client-portal" ? null : <div key={pathname} className="page-reveal">{children ?? <Outlet />}</div>}
         </main>
+        <footer className="flex justify-end px-4 pb-3 lg:px-6"><ApiStatus /></footer>
       </div>
     </div>
   );

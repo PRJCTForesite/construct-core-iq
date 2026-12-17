@@ -6,8 +6,9 @@ import { makeRecord, type PlatformRecord, type RecordKind } from '@/content/plat
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, isLiveKind, LIVE_KINDS } from '@/lib/services/liveRecordService';
 import { ApiError, createApiClient, isApiErrorCode } from '@/lib/api/apiClient';
-import { activeMembership, isOrganisationError, isOutsideRole, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
+import { activeMembership, isOrganisationError, isOutsideRole, isSessionExpired, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
 import { API_URL, liveDataEnabled, readLivePreference, writeLivePreference } from '@/lib/api/config';
+import { authService } from '@/lib/services/authService';
 import { canUseModule } from '@/lib/services/permissionsService';
 import { rolePermissions, type Role, INITIAL_USERS } from '@/content/permissions';
 
@@ -15,6 +16,8 @@ const errorText = (error: unknown) => (error instanceof ApiError && error.status
 /** Modules outside companies can only view; the API rejects their changes with 403. */
 const OUTSIDE_READ_ONLY = new Set(['Projects', 'Tasks', 'Documents', 'Project', 'Task', 'Document']);
 const sendToChooser = () => { window.location.assign('/login/workspaces'); };
+/** An expired or rejected sign-in ends the session and returns to sign-in. True when handled. */
+const sendToSignIn = (error: unknown) => { if (!isSessionExpired(error)) return false; authService.logout(); window.location.assign('/login'); return true; };
 const readOutside = () => { const session = readLiveSession(); return session ? isOutsideRole(activeMembership(session)?.role) : false; };
 
 export function PlatformProvider({ children }: { children: ReactNode }) {
@@ -45,6 +48,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       setRecords(serviceRef.current.replaceKinds(LIVE_KINDS, rows));
       setLiveData(state => ({ ...state, status: 'live', message: '', lastSynced: new Date().toISOString(), counts: { projects: rows.filter(r => r.kind === 'Project').length, tasks: rows.filter(r => r.kind === 'Task').length } }));
     } catch (error) {
+      if (sendToSignIn(error)) return;
       if (isOrganisationError(error)) { sendToChooser(); return; }
       setLiveData(state => ({ ...state, status: 'error', message: errorText(error) }));
     }
@@ -72,7 +76,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     window.addEventListener(ORGANISATION_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(ORGANISATION_CHANGE_EVENT, onChange);
   }, [refreshLive]);
-  const handleLiveError = (error: unknown) => { if (isOrganisationError(error)) sendToChooser(); };
+  const handleLiveError = (error: unknown) => { if (sendToSignIn(error)) return; if (isOrganisationError(error)) sendToChooser(); };
   const showInlineSaveError = (error: unknown, record: PlatformRecord) => {
     if (!(error instanceof ApiError)) return false;
     if (!isApiErrorCode(error, 402, 'upgrade_required') && !isApiErrorCode(error, 409, 'company_people_limit')) return false;

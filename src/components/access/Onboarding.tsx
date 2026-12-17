@@ -9,6 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PRICING_TIERS, money } from '@/content/pricing';
 import { startDemoSession } from '@/lib/session';
+import { authService } from '@/lib/services/authService';
+import { liveAuthAvailable, liveCreateOrganisation, liveRegister, liveSignIn, membershipsFromMe, readLiveSession } from '@/lib/services/liveAuth';
 import { accountIssue, onboardingSteps, isInvited, verificationIssue, DEMO_FORM, EMAIL_PREVIEW_CODE, SMS_PREVIEW_CODE, RESEND_SECONDS, TRIAL_DAYS, INDUSTRIES, ONBOARDING_PREVIEW_KEY, BETA_PREVIEW_KEY, type OnboardingKind } from '@/content/onboarding';
 
 export function Onboarding({ kind, code = '', organisation = '', invitedEmail = '' }: { kind: OnboardingKind; code?: string | undefined; organisation?: string | undefined; invitedEmail?: string | undefined }) {
@@ -25,6 +27,11 @@ export function Onboarding({ kind, code = '', organisation = '', invitedEmail = 
   const [payment, setPayment] = useState(false);
   const [billingAddress, setBillingAddress] = useState('');
   const [cardName, setCardName] = useState('');
+  // Live mode (Foresite server on for this device): step one creates a real account and organisation.
+  const [liveMode, setLiveMode] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  useEffect(() => { setLiveMode(!invited && liveAuthAvailable()); }, [invited]);
   const current = steps[step] ?? 'Welcome';
   const selected = PRICING_TIERS.find(t => t.id === plan) ?? PRICING_TIERS[1];
   useEffect(() => { if (!waiting) return; const timer = window.setTimeout(() => setWaiting(v => Math.max(0, v - 1)), 1000); return () => window.clearTimeout(timer); }, [waiting]);
@@ -34,12 +41,33 @@ export function Onboarding({ kind, code = '', organisation = '', invitedEmail = 
     // Only non-sensitive presentation data is retained; passwords and card details never enter storage.
     window.sessionStorage.setItem(ONBOARDING_PREVIEW_KEY, JSON.stringify({ first: fields.first || 'Beta', last: fields.last || 'Tester', company: fields.company || 'Foresite Beta Workspace', email: fields.email || 'beta@example.test', plan, kind: beta ? 'subscriber' : kind }));
     window.sessionStorage.setItem(BETA_PREVIEW_KEY, beta ? 'administrator' : invited ? kind === 'client-invite' ? 'client' : 'trade' : 'owner');
+    if (!beta && liveMode && readLiveSession()) { setFields(previous => ({ ...previous, password: '', confirm: '' })); void navigate({ to: '/app/welcome' }); return; }
     startDemoSession(fields.email || 'beta@example.test', false);
     setFields(previous => ({ ...previous, password: '', confirm: '' }));
     void navigate({ to: beta ? '/app' : invited ? kind === 'client-invite' ? '/app/client-portal' : '/app/trade-portal' : '/app/welcome' });
   }
-  function submit(event: FormEvent) {
+  /** Register, sign in and create the organisation; a retry skips whatever already succeeded. */
+  async function createLiveAccount() {
+    const email = fields.email.trim();
+    const signedIn = readLiveSession();
+    if (!registered || signedIn?.me.email.toLowerCase() !== email.toLowerCase()) {
+      if (!registered) {
+        const phone = fields.mobile.trim();
+        await liveRegister({ email, password: fields.password, first_name: fields.first.trim(), last_name: fields.last.trim(), ...(phone ? { phone } : {}) });
+        setRegistered(true);
+      }
+      authService.logout();
+      await liveSignIn(email, fields.password, false);
+    }
+    const session = readLiveSession();
+    if (session && membershipsFromMe(session.me).length === 0) {
+      try { await liveCreateOrganisation(fields.company.trim()); }
+      catch (cause) { throw new Error(`Your account was created, but the organisation could not be set up: ${cause instanceof Error ? cause.message : 'please try again.'}`); }
+    }
+  }
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     let issue: string | null = null;
     if (step === 0) {
       issue = accountIssue(fields, kind);
@@ -49,6 +77,12 @@ export function Onboarding({ kind, code = '', organisation = '', invitedEmail = 
     else if (current === 'Payment Details' && (!payment || !cardName.trim() || !billingAddress.trim())) issue = 'Enter a billing name and address and acknowledge the payment preview.';
     else if (current === 'Organisation Setup' && (!fields.company.trim() || !fields.abn.trim() || !fields.address.trim() || !fields.contact.trim() || !fields.employees || Number(fields.employees) < 1)) issue = 'Complete your organisation details, including at least one employee.';
     setError(issue); if (issue) return;
+    if (step === 0 && liveMode) {
+      setBusy(true);
+      try { await createLiveAccount(); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : 'The account could not be created. Please try again.'); return; }
+      finally { setBusy(false); }
+    }
     if (current === 'Welcome') { finish(); return; }
     if (step === 0) setFields(previous => ({ ...previous, password: '', confirm: '' }));
     setStep(v => v + 1); setWaiting(current === 'Create Account' || current === 'Create Password' || current === 'Verify Email' ? RESEND_SECONDS : 0);
@@ -59,7 +93,7 @@ export function Onboarding({ kind, code = '', organisation = '', invitedEmail = 
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3"><Button asChild variant="ghost" size="sm"><Link to="/login"><ArrowLeft /> Sign In</Link></Button><Button size="sm" variant="outline" onClick={generate}><WandSparkles /> Generate Demo Data</Button></div>
     <div className="mt-7"><p className="text-xs font-semibold uppercase text-azure">{invited ? 'Invitation preview' : 'Start your Foresite trial'}</p><h1 className="mt-3 text-3xl font-semibold">{invited ? kind === 'client-invite' ? 'Join your Client Portal' : 'Join your Trade Portal' : 'Your next project starts here.'}</h1><p className="mt-3 text-sm text-muted-foreground">{invited ? `${organisation || 'Your builder'} · No subscription or payment required.` : 'One account. Your organisation. Everyone connected.'}</p></div>
-    <p className="mt-5 flex items-start gap-2 border-l-2 border-azure pl-4 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="size-4 shrink-0" />Beta preview · no account is created, no email or SMS is sent, and no payment is collected.</p>
+    <p className="mt-5 flex items-start gap-2 border-l-2 border-azure pl-4 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="size-4 shrink-0" />{liveMode ? 'The first step creates your Foresite account and organisation. The verification, plan and payment steps are a preview: no email or SMS is sent and no payment is collected.' : 'Beta preview · no account is created, no email or SMS is sent, and no payment is collected.'}</p>
     {!invited && <div className="mt-5 flex flex-wrap gap-3"><Button asChild size="sm" variant={kind === 'subscriber' ? 'default' : 'outline'}><Link to="/login/register" search={{ kind: 'subscriber' }}>Construction Business</Link></Button><Button asChild size="sm" variant={kind === 'independent-trade' ? 'default' : 'outline'}><Link to="/login/register" search={{ kind: 'independent-trade' }}>Independent Trade</Link></Button></div>}
     <ol className="mt-7 grid grid-cols-2 gap-3 border-y border-border py-5 sm:grid-cols-4 lg:grid-cols-7" aria-label="Onboarding progress">{steps.map((label, i) => <li key={label} aria-current={step === i ? 'step' : undefined} className="flex items-center gap-2"><span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs ${i <= step ? 'bg-azure text-azure-foreground' : 'bg-muted text-muted-foreground'}`}>{i < step ? <Check className="size-3" /> : i + 1}</span><span className="text-xs font-medium">{label}</span></li>)}</ol>
     <form onSubmit={submit} noValidate className="py-8"><h2 className="text-2xl font-semibold">{current === 'Verify Email' ? 'Verify Your Email' : current === 'Verify Mobile' ? 'Verify Mobile Number' : current === 'Welcome' ? 'Welcome To Foresite' : current}</h2>
@@ -72,7 +106,7 @@ export function Onboarding({ kind, code = '', organisation = '', invitedEmail = 
       {current === 'Organisation Setup' && <div className="mt-6 grid max-w-3xl gap-5 sm:grid-cols-2">{field('company', 'Organisation Name')}{field('abn', 'ABN')}{field('address', 'Business Address')}{field('contact', 'Primary Contact')}<div className="space-y-2"><Label htmlFor="industry">Industry Type</Label><Select value={fields.industry} onValueChange={v => update('industry', v)}><SelectTrigger id="industry"><SelectValue /></SelectTrigger><SelectContent>{INDUSTRIES.map(industry => <SelectItem key={industry} value={industry}>{industry}</SelectItem>)}</SelectContent></Select></div>{field('employees', 'Number Of Employees', 'number')}</div>}
       {current === 'Welcome' && <div className="mt-6 max-w-xl space-y-4"><p className="text-lg">{fields.first}, your {invited ? 'portal' : 'workspace'} preview is ready.</p><p className="text-sm text-muted-foreground">{fields.company || organisation} · {invited ? 'External user · included' : selected?.name}</p><p className="text-xs text-muted-foreground">Your identity has not been verified. No subscription or real permissions have been activated.</p></div>}
       {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}
-      <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-border pt-5"><Button type="button" variant="outline" disabled={step === 0} onClick={() => { setStep(v => Math.max(0, v - 1)); setError(null); }}>Back</Button><Button type="submit" className="bg-azure text-azure-foreground hover:bg-azure/90">{current === 'Welcome' ? invited ? 'Access Portal Preview' : 'Open My Workspace' : 'Continue'} <ArrowRight /></Button></div>
+      <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-border pt-5"><Button type="button" variant="outline" disabled={step === 0} onClick={() => { setStep(v => Math.max(0, v - 1)); setError(null); }}>Back</Button><Button type="submit" disabled={busy} className="bg-azure text-azure-foreground hover:bg-azure/90">{busy ? 'Creating account…' : current === 'Welcome' ? invited ? 'Access Portal Preview' : 'Open My Workspace' : 'Continue'} <ArrowRight /></Button></div>
     </form>
     <div className="border-t border-border pt-4"><Button type="button" size="sm" variant="ghost" onClick={() => finish(true)}><FlaskConical /> Skip For Beta Testing</Button><p className="mt-2 text-xs text-muted-foreground">Owner Workspace · Administrator simulation only. No verification or payment bypass exists for real accounts.</p></div>
   </>;

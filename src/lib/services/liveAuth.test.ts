@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '@/lib/api/apiClient';
 import { projectFromApi, projectToApi } from '@/lib/api/serializers';
-import { accountFromMe, activeOrganisationId, isOrganisationError, isOutsideRole, liveSignIn, needsOrganisationChoice, type ApiMe, type LiveSession } from './liveAuth';
+import { accountFromMe, activeOrganisationId, isOrganisationError, isOutsideRole, isSessionExpired, liveRegister, liveSignIn, needsOrganisationChoice, type ApiMe, type LiveSession } from './liveAuth';
 import { ApiError } from '@/lib/api/apiClient';
 
 const multi: ApiMe = { user_id: 4, email: 'sam@example.com', organisation_id: null, organisation_name: null, role: null, needs_organisation_selection: true, active_organisation_id: null,
@@ -59,5 +59,20 @@ describe('restricted projects', () => {
     expect(record.remote?.valueHidden).toBe(true);
     expect(projectToApi(record)).not.toHaveProperty('project_value');
     expect(projectToApi(record)).not.toHaveProperty('client_id');
+  });
+});
+
+describe('hosted API account replies', () => {
+  it('registers with POST /auth/register and passes on the server reason when it refuses', async () => {
+    const bodies: unknown[] = [];
+    const replies = [json({ success: true, message: 'User created', user_id: 1 }), json({ success: false, message: 'Email already exists' })];
+    const client = createApiClient({ baseUrl: 'https://api.example.com', fetch: (async (url: RequestInfo | URL, init?: RequestInit) => { bodies.push([String(url), JSON.parse(String(init?.body))]); return replies.shift() ?? json({}); }) as typeof fetch });
+    await liveRegister({ email: 'new@example.com', password: 'pw-123456', first_name: 'New', last_name: 'Person' }, client);
+    expect(bodies[0]).toEqual(['https://api.example.com/auth/register', { email: 'new@example.com', password: 'pw-123456', first_name: 'New', last_name: 'Person' }]);
+    await expect(liveRegister({ email: 'new@example.com', password: 'pw-123456' }, client)).rejects.toThrow('Email already exists');
+  });
+  it('does not treat a 401 as an expired session when nobody is signed in', () => {
+    expect(isSessionExpired(new ApiError('Unauthorized', 401, 'Unauthorized'))).toBe(false);
+    expect(isSessionExpired(new ApiError('Forbidden', 403))).toBe(false);
   });
 });

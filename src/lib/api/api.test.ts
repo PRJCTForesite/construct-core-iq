@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makeRecord } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, LIVE_KINDS } from '@/lib/services/liveRecordService';
-import { ApiError, apiErrorDetail, createApiClient, isApiErrorCode } from './apiClient';
-import { liveDataEnabled, normaliseApiUrl } from './config';
+import { ApiError, apiErrorDetail, createApiClient, isApiErrorCode, readApiError } from './apiClient';
+import { isLocalAddress, liveDataEnabled, normaliseApiUrl } from './config';
 import { projectFromApi, projectToApi, taskFromApi, taskToApi, unwrapList } from './serializers';
 
 const project = { project_id: 7, organisation_id: 2, client_id: 9, project_name: 'Bayview Duplex', project_address: '1 Bay St', project_value: '650000.00', start_date: '2026-02-01', expected_completion: '2026-12-15T00:00:00', work_progress_percent: 42.4, programme_progress_percent: 50, project_status: 'Active', created_at: '2026-01-10T09:00:00' };
@@ -21,6 +21,17 @@ describe('API address', () => {
     expect(normaliseApiUrl('http://127.0.0.1:8000/')).toBe('http://127.0.0.1:8000');
     expect(normaliseApiUrl('')).toBeNull();
     expect(normaliseApiUrl('ftp://example.com')).toBeNull();
+  });
+  it('treats a bare host as https, so the hosted address is public and on by default when published', () => {
+    const url = normaliseApiUrl('foresite-api-7xkfq.ondigitalocean.app');
+    expect(url).toBe('https://foresite-api-7xkfq.ondigitalocean.app');
+    expect(isLocalAddress(url ?? '')).toBe(false);
+    expect(liveDataEnabled({ url, preference: null, isDev: false })).toBe(true);
+  });
+  it('never prints an object detail as [object Object]', async () => {
+    const { message } = await readApiError(json({ detail: { code: 'something_new', extra: { nested: true } } }, 400));
+    expect(message).not.toContain('[object Object]');
+    expect(message).toBe('The Foresite server returned an error (400).');
   });
   it('published sites only auto-connect to public addresses; a device choice always wins', () => {
     expect(liveDataEnabled({ url: 'http://127.0.0.1:8000', preference: null, isDev: false })).toBe(false);

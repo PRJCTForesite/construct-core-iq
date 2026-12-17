@@ -5,7 +5,9 @@ export type LivePreference = 'on' | 'off' | null;
 export function normaliseApiUrl(value: unknown): string | null {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
-    const url = new URL(value.trim());
+    // A bare host such as api.example.com is treated as https.
+    const text = value.trim();
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
     return url.toString().replace(/\/+$/, '');
   } catch {

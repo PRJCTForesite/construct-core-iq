@@ -101,6 +101,32 @@ export function isOrganisationError(error: unknown) {
   return (status === 404 && /organisation not found/i.test(text)) || (status === 400 && /x-organisation-id/i.test(text));
 }
 
+export type LiveRegistration = { email: string; password: string; first_name?: string; last_name?: string; phone?: string };
+/** POST /auth/register. The server answers 200 with success:false (for example "Email already exists"). */
+export async function liveRegister(input: LiveRegistration, client?: ApiClient): Promise<void> {
+  const api = client ?? createApiClient({ baseUrl: API_URL ?? '' });
+  const reply = await api.post<{ success?: boolean; message?: string }>('/auth/register', input);
+  if (reply?.success === false) throw new Error(typeof reply.message === 'string' && reply.message.trim() ? reply.message : 'The account could not be created.');
+}
+/** POST /organisations/ makes the signed-in person its Owner; /auth/me is then re-read so the session lists it. */
+export async function liveCreateOrganisation(organisationName: string, client?: ApiClient): Promise<LiveSession> {
+  const current = readLiveSession();
+  if (!current) throw new Error('Sign in before setting up an organisation.');
+  const api = client ?? createApiClient({ baseUrl: API_URL ?? '', getAccessToken: () => current.token });
+  await api.post<unknown>('/organisations/', { organisation_name: organisationName });
+  const me = await api.get<ApiMe>('/auth/me');
+  if (!me || typeof me.email !== 'string') throw new Error('The Foresite server did not return your account details.');
+  const base: LiveSession = { token: current.token, me, at: current.at };
+  const chosen = activeOrganisationId(base);
+  const session: LiveSession = chosen ? { ...base, organisationId: chosen } : base;
+  writeLiveSession(session);
+  return session;
+}
+/** True for a 401 on a real signed-in session: the token is no longer accepted. */
+export function isSessionExpired(error: unknown) {
+  return Boolean(error && typeof error === 'object' && (error as { status?: unknown }).status === 401 && readLiveSession());
+}
+
 export async function liveSignIn(email: string, password: string, remember: boolean, client?: ApiClient): Promise<LiveSession> {
   const api = client ?? createApiClient({ baseUrl: API_URL ?? '' });
   const login = await api.post<{ access_token?: string; success?: boolean; message?: string }>('/auth/login', { email, password });
