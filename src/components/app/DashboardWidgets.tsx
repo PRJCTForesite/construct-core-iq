@@ -20,13 +20,13 @@ export type DashboardWidget = { id: WidgetId; title: string; size?: 'small' | 'w
 /** Relationship group: the apex group stays open; others fold, showing a one-line summary when closed. */
 export type DashboardSection = { id: string; title: string; tier: 'apex' | 'pillar' | 'support'; accent: GroupAccent; score?: number | undefined; summary: string };
 const ACCENT: Record<GroupAccent, { bar: string; text: string; tint: string; label: string }> = {
-  navy: { bar: 'bg-primary', text: 'text-primary', tint: 'bg-primary/[0.04] ring-primary/10', label: 'Deep navy' },
-  azure: { bar: 'bg-azure', text: 'text-azure', tint: 'bg-azure/[0.04] ring-azure/15', label: 'Azure blue' },
+  navy: { bar: 'bg-primary', text: 'text-primary', tint: 'bg-primary/[0.04] ring-primary/10', label: 'Deep teal' },
+  azure: { bar: 'bg-azure', text: 'text-azure', tint: 'bg-azure/[0.04] ring-azure/15', label: 'Lagoon teal' },
   good: { bar: 'bg-chart-5', text: 'text-chart-5', tint: 'bg-chart-5/[0.04] ring-chart-5/15', label: 'Green' },
   orange: { bar: 'bg-construction', text: 'text-construction', tint: 'bg-construction/[0.04] ring-construction/15', label: 'Construction orange' },
-  slate: { bar: 'bg-muted-foreground', text: 'text-muted-foreground', tint: 'bg-muted/30 ring-border', label: 'Slate' },
+  slate: { bar: 'bg-muted-foreground', text: 'text-muted-foreground', tint: 'bg-muted/30 ring-border', label: 'Teal slate' },
 };
-const COLOURS: {id:WidgetColour; label:string; swatch:string}[] = [{id:'default',label:'White / default',swatch:'bg-card'}, {id:'navy',label:'Deep navy',swatch:'bg-primary'}, {id:'slate',label:'Slate',swatch:'bg-secondary-foreground'}, {id:'azure',label:'Azure blue',swatch:'bg-azure'}, {id:'orange',label:'Construction orange',swatch:'bg-construction'}];
+const COLOURS: {id:WidgetColour; label:string; swatch:string}[] = [{id:'default',label:'White / default',swatch:'bg-card'}, {id:'navy',label:'Deep teal',swatch:'bg-primary'}, {id:'slate',label:'Teal slate',swatch:'bg-secondary-foreground'}, {id:'azure',label:'Lagoon teal',swatch:'bg-azure'}, {id:'orange',label:'Construction orange',swatch:'bg-construction'}];
 function SortableWidget({ widget, editing, options, onOptions, onHide, wide, narrow, groups, groupId, onMove, ready = true, order = 0 }: { ready?: boolean; order?: number; widget: DashboardWidget; editing: boolean; options: WidgetOptions; onOptions: (options: WidgetOptions) => void; onHide: () => void; wide: Placement | undefined; narrow: Placement | undefined; groups: DashboardGroup[]; groupId: string; onMove: (group: string) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id, disabled: !editing });
   const size = options.size ?? (widget.size === 'wide' ? 'large' : widget.size === 'small' ? 'small' : 'medium');

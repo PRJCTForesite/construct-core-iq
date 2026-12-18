@@ -70,8 +70,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --shadow-panel: 0 1px 2px 0 oklch(0.239 0.06 257 / 0.06), 0 8px 24px -12px oklch(0.239 0.06 257 / 0.16);
-  --shadow-raised: 0 1px 2px 0 oklch(0.239 0.06 257 / 0.08), 0 18px 48px -20px oklch(0.239 0.06 257 / 0.28);
+  --shadow-panel: 0 1px 2px 0 oklch(0.265 0.037 212.6 / 0.06), 0 8px 24px -12px oklch(0.265 0.037 212.6 / 0.16);
+  --shadow-raised: 0 1px 2px 0 oklch(0.265 0.037 212.6 / 0.08), 0 18px 48px -20px oklch(0.265 0.037 212.6 / 0.28);
 }
 
 :root {
@@ -82,39 +82,39 @@
   --radius: 0.5rem;
   /* #FFFFFF */
   --background: oklch(1 0 0);
-  /* #0F172A deep navy */
-  --foreground: oklch(0.239 0.06 257);
-  /* #F8FAFC */
-  --surface: oklch(0.984 0.003 247.9);
+  /* #0B2A30 deep teal */
+  --foreground: oklch(0.265 0.037 212.6);
+  /* #F5FAFA mist */
+  --surface: oklch(0.981 0.005 197.1);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.239 0.06 257);
+  --card-foreground: oklch(0.265 0.037 212.6);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.239 0.06 257);
-  --primary: oklch(0.239 0.06 257);
-  --primary-foreground: oklch(0.984 0.003 247.9);
-  --secondary: oklch(0.968 0.007 247.9);
-  /* #334155 slate */
-  --secondary-foreground: oklch(0.372 0.034 259.7);
-  --muted: oklch(0.968 0.007 247.9);
-  --muted-foreground: oklch(0.554 0.041 257.4);
-  --accent: oklch(0.955 0.014 254);
-  --accent-foreground: oklch(0.239 0.06 257);
-  /* #2563EB azure blue */
-  --azure: oklch(0.62 0.18 259);
+  --popover-foreground: oklch(0.265 0.037 212.6);
+  --primary: oklch(0.265 0.037 212.6);
+  --primary-foreground: oklch(0.981 0.005 197.1);
+  --secondary: oklch(0.965 0.007 197.0);
+  /* #344A4F teal slate */
+  --secondary-foreground: oklch(0.393 0.028 213.3);
+  --muted: oklch(0.965 0.007 197.0);
+  --muted-foreground: oklch(0.546 0.027 209.8);
+  --accent: oklch(0.956 0.016 192.1);
+  --accent-foreground: oklch(0.265 0.037 212.6);
+  /* #0F8B8D lagoon */
+  --azure: oklch(0.579 0.096 196.7);
   --azure-foreground: oklch(0.99 0.002 247.9);
   /* #F97316 construction orange */
   --construction: oklch(0.705 0.187 47.6);
-  --construction-foreground: oklch(0.239 0.06 257);
+  --construction-foreground: oklch(0.265 0.037 212.6);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.923 0.011 255.5);
-  --input: oklch(0.906 0.014 255.5);
-  --ring: oklch(0.62 0.18 259);
-  --scrim: oklch(0.2 0.05 257 / 55%);
-  --chart-1: oklch(0.62 0.18 259);
+  --border: oklch(0.921 0.011 204.1);
+  --input: oklch(0.897 0.014 202.4);
+  --ring: oklch(0.579 0.096 196.7);
+  --scrim: oklch(0.2 0.03 212 / 55%);
+  --chart-1: oklch(0.579 0.096 196.7);
   --chart-2: oklch(0.705 0.187 47.6);
-  --chart-3: oklch(0.372 0.034 259.7);
-  --chart-4: oklch(0.7 0.13 250);
+  --chart-3: oklch(0.393 0.028 213.3);
+  --chart-4: oklch(0.803 0.079 195.7);
   --chart-5: oklch(0.6 0.118 184.704);
   --cal-call: oklch(0.6 0.13 175);
   --cal-message: oklch(0.56 0.2 300);
@@ -125,14 +125,14 @@
   --cal-trade: oklch(0.5 0.04 257);
   --cal-delivery: oklch(0.6 0.15 150);
   --cal-permit: oklch(0.58 0.22 25);
-  --sidebar: oklch(0.239 0.06 257);
+  --sidebar: oklch(0.265 0.037 212.6);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.62 0.18 259);
+  --sidebar-primary: oklch(0.579 0.096 196.7);
   --sidebar-primary-foreground: oklch(0.99 0.002 247.9);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent: oklch(0.325 0.042 209.9);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.18 259);
+  --sidebar-ring: oklch(0.579 0.096 196.7);
 }
 
 
@@ -141,35 +141,35 @@
   --health-attention: oklch(0.8 0.15 78);
   --health-delayed: oklch(0.78 0.16 45);
   --health-critical: oklch(0.76 0.18 27);
-  --background: oklch(0.16 0.035 265.8);
+  --background: oklch(0.191 0.024 205.3);
   --foreground: oklch(0.984 0.003 247.858);
-  --surface: oklch(0.239 0.06 257);
-  --card: oklch(0.239 0.06 257);
+  --surface: oklch(0.266 0.035 210.9);
+  --card: oklch(0.266 0.035 210.9);
   --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.239 0.06 257);
+  --popover: oklch(0.266 0.035 210.9);
   --popover-foreground: oklch(0.984 0.003 247.858);
   --primary: oklch(0.984 0.003 247.858);
-  --primary-foreground: oklch(0.239 0.06 257);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.9 0.02 255);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.72 0.03 256.8);
-  --accent: oklch(0.279 0.041 260.031);
+  --primary-foreground: oklch(0.266 0.035 210.9);
+  --secondary: oklch(0.325 0.042 209.9);
+  --secondary-foreground: oklch(0.9 0.015 200);
+  --muted: oklch(0.325 0.042 209.9);
+  --muted-foreground: oklch(0.72 0.025 205);
+  --accent: oklch(0.325 0.042 209.9);
   --accent-foreground: oklch(0.984 0.003 247.858);
-  --azure: oklch(0.62 0.2 262.9);
-  --azure-foreground: oklch(0.99 0.002 247.9);
+  --azure: oklch(0.712 0.112 197.9);
+  --azure-foreground: oklch(0.191 0.024 205.3);
   --construction: oklch(0.73 0.18 47.6);
-  --construction-foreground: oklch(0.16 0.035 265.8);
+  --construction-foreground: oklch(0.191 0.024 205.3);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
-  --ring: oklch(0.62 0.2 262.9);
-  --scrim: oklch(0.08 0.03 257 / 70%);
-  --chart-1: oklch(0.62 0.2 262.9);
+  --ring: oklch(0.712 0.112 197.9);
+  --scrim: oklch(0.08 0.02 210 / 70%);
+  --chart-1: oklch(0.712 0.112 197.9);
   --chart-2: oklch(0.73 0.18 47.6);
-  --chart-3: oklch(0.7 0.03 256);
-  --chart-4: oklch(0.7 0.13 250);
+  --chart-3: oklch(0.72 0.025 205);
+  --chart-4: oklch(0.803 0.079 195.7);
   --chart-5: oklch(0.696 0.17 162.48);
   --cal-call: oklch(0.72 0.13 175);
   --cal-message: oklch(0.7 0.18 300);
@@ -180,14 +180,14 @@
   --cal-trade: oklch(0.72 0.04 257);
   --cal-delivery: oklch(0.6 0.15 150);
   --cal-permit: oklch(0.58 0.22 25);
-  --sidebar: oklch(0.239 0.06 257);
+  --sidebar: oklch(0.266 0.035 210.9);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.62 0.2 262.9);
-  --sidebar-primary-foreground: oklch(0.99 0.002 247.9);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-primary: oklch(0.712 0.112 197.9);
+  --sidebar-primary-foreground: oklch(0.191 0.024 205.3);
+  --sidebar-accent: oklch(0.325 0.042 209.9);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.2 262.9);
+  --sidebar-ring: oklch(0.712 0.112 197.9);
 }
 
 @layer base {
@@ -226,10 +226,10 @@
 
 /* Stage 1 access palette is isolated from the established app and website. */
 .access-theme {
-  --primary: oklch(0.239 0.06 257);
-  --foreground: oklch(0.239 0.06 257);
-  --muted-foreground: oklch(0.554 0.046 257.4);
-  --azure: oklch(0.615 0.19 260);
+  --primary: oklch(0.265 0.037 212.6);
+  --foreground: oklch(0.265 0.037 212.6);
+  --muted-foreground: oklch(0.546 0.027 209.8);
+  --azure: oklch(0.579 0.096 196.7);
   --ring: var(--azure);
   --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0;
@@ -239,10 +239,10 @@
 
 /* Client Portal V1 shares access colours without recolouring other modules. */
 .client-portal-theme {
-  --primary: oklch(0.239 0.06 257);
-  --foreground: oklch(0.239 0.06 257);
-  --muted-foreground: oklch(0.554 0.046 257.4);
-  --azure: oklch(0.615 0.19 260);
+  --primary: oklch(0.265 0.037 212.6);
+  --foreground: oklch(0.265 0.037 212.6);
+  --muted-foreground: oklch(0.546 0.027 209.8);
+  --azure: oklch(0.579 0.096 196.7);
   --ring: var(--azure);
   font-family: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0;
@@ -301,12 +301,13 @@
 .widget-preset:not(.widget-colour-default) .widget-content .text-chart-5 { color: var(--widget-ink); }
 .widget-content h2 { white-space: normal; overflow: visible; }
 
-/* Scoped access and portal palettes keep navy ink in light mode only. */
+/* Scoped access and portal palettes keep deep teal ink in light mode only. */
 .dark .access-theme,
 .dark .client-portal-theme {
   --primary: oklch(0.984 0.003 247.858);
   --foreground: oklch(0.984 0.003 247.858);
-  --muted-foreground: oklch(0.72 0.03 256.8);
+  --muted-foreground: oklch(0.72 0.025 205);
+  --azure: oklch(0.712 0.112 197.9);
 }
 
 /* Dashboard widgets scroll vertically inside themselves, never sideways. */
@@ -328,10 +329,10 @@
 .app-canvas {
   background-color: var(--surface);
   background-image:
-    radial-gradient(50rem 38rem at 6% -5%, color-mix(in oklch, #2563eb 22%, transparent), transparent 70%),
-    radial-gradient(42rem 32rem at 96% 8%, color-mix(in oklch, #334155 22%, transparent), transparent 70%),
+    radial-gradient(50rem 38rem at 6% -5%, color-mix(in oklch, #0F8B8D 22%, transparent), transparent 70%),
+    radial-gradient(42rem 32rem at 96% 8%, color-mix(in oklch, #344A4F 22%, transparent), transparent 70%),
     radial-gradient(34rem 26rem at 80% 95%, color-mix(in oklch, #f97316 10%, transparent), transparent 70%),
-    radial-gradient(60rem 42rem at 40% 110%, color-mix(in oklch, #0f172a 14%, transparent), transparent 70%);
+    radial-gradient(60rem 42rem at 40% 110%, color-mix(in oklch, #0B2A30 14%, transparent), transparent 70%);
 }
 .glass-sidebar {
   background-color: color-mix(in oklch, var(--sidebar) 78%, transparent);
@@ -344,11 +345,11 @@
 .app-canvas main .bg-card {
   background-color: color-mix(in oklch, var(--card) 72%, transparent);
   border-color: color-mix(in oklch, white 30%, transparent);
-  box-shadow: 0 1px 2px rgb(51 65 85 / 0.18), 0 10px 28px -6px rgb(51 65 85 / 0.32), 0 24px 48px -18px rgb(15 23 42 / 0.28);
+  box-shadow: 0 1px 2px rgb(52 74 79 / 0.18), 0 10px 28px -6px rgb(52 74 79 / 0.32), 0 24px 48px -18px rgb(11 42 48 / 0.28);
   transition: box-shadow 200ms, transform 200ms;
 }
 .app-canvas main .bg-card:hover {
-  box-shadow: 0 2px 4px rgb(51 65 85 / 0.2), 0 16px 36px -8px rgb(51 65 85 / 0.42), 0 30px 60px -20px rgb(37 99 235 / 0.22);
+  box-shadow: 0 2px 4px rgb(52 74 79 / 0.2), 0 16px 36px -8px rgb(52 74 79 / 0.42), 0 30px 60px -20px rgb(15 139 141 / 0.22);
 }
 .dark .app-canvas main .bg-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55); }
 .dark .app-canvas main .bg-card { border-color: color-mix(in oklch, white 8%, transparent); }
@@ -356,7 +357,7 @@
 .app-canvas main .widget-preset .bg-card, .app-canvas main .widget-preset .bg-card:hover { box-shadow: none; transform: none; }
 /* Dashboard widgets clip their content, so the frame carries the same lift as cards elsewhere. */
 .app-canvas main .widget-preset {
-  box-shadow: 0 1px 2px rgb(51 65 85 / 0.18), 0 10px 28px -6px rgb(51 65 85 / 0.32), 0 24px 48px -18px rgb(15 23 42 / 0.28);
+  box-shadow: 0 1px 2px rgb(52 74 79 / 0.18), 0 10px 28px -6px rgb(52 74 79 / 0.32), 0 24px 48px -18px rgb(11 42 48 / 0.28);
   transition: box-shadow 200ms, transform 200ms;
 }
 .dark .app-canvas main .widget-preset { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55); }
@@ -364,15 +365,15 @@
   .app-canvas main > * > .bg-card:hover, .app-canvas main .grid > .bg-card:hover, .app-canvas main .widget-preset:not(.outline):hover { transform: translateY(-3px); }
 }
 .app-canvas main .widget-preset:hover {
-  box-shadow: 0 2px 4px rgb(51 65 85 / 0.2), 0 16px 36px -8px rgb(51 65 85 / 0.42), 0 30px 60px -20px rgb(37 99 235 / 0.22);
+  box-shadow: 0 2px 4px rgb(52 74 79 / 0.2), 0 16px 36px -8px rgb(52 74 79 / 0.42), 0 30px 60px -20px rgb(15 139 141 / 0.22);
 }
 /* Top layer: pop-ups and menus get the deepest shadow. */
 [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] > * {
-  box-shadow: 0 4px 8px rgb(51 65 85 / 0.18), 0 28px 64px -12px rgb(15 23 42 / 0.45) !important;
+  box-shadow: 0 4px 8px rgb(52 74 79 / 0.18), 0 28px 64px -12px rgb(11 42 48 / 0.45) !important;
 }
 /* Top bar picks up a shadow once the page scrolls beneath it. */
 .app-topbar { transition: box-shadow 200ms; }
-.app-topbar[data-scrolled="true"] { box-shadow: 0 8px 24px -10px rgb(51 65 85 / 0.45); }
+.app-topbar[data-scrolled="true"] { box-shadow: 0 8px 24px -10px rgb(52 74 79 / 0.45); }
 /* Buttons: thin top highlight and a small press. */
 .app-canvas main button.inline-flex, .app-topbar button.inline-flex { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18); }
 @media (prefers-reduced-motion: no-preference) {
