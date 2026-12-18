@@ -88,7 +88,7 @@ export function makeRecord(
   fields: Partial<PlatformRecord> = {},
 ): PlatformRecord {
   return {
-    id: crypto.randomUUID(),
+    id: fields.id ?? crypto.randomUUID(),
     kind,
     title,
     project: PROJECT_NAMES[0] ?? "Smith Residence",
@@ -121,7 +121,7 @@ const row = (
   kind: RecordKind,
   title: string,
   fields: Partial<PlatformRecord> = {},
-): PlatformRecord => ({ ...makeRecord(kind, title, fields), id: `demo-${++seed}` });
+): PlatformRecord => makeRecord(kind, title, { ...fields, id: `demo-${++seed}` });
 export const INITIAL_RECORDS: PlatformRecord[] = [
   ...PROJECT_ROWS.map((p) =>
     row("Project", p.name, {
