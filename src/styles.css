@@ -325,42 +325,71 @@
   .widget-content .space-y-3 > :not(:last-child), .widget-content .space-y-2\.5 > :not(:last-child) { margin-bottom: 0.5rem; }
 }
 
-/* Frosted depth: soft colour fields behind translucent, shadowless surfaces; the selected item gets an offset darker twin. */
+/* Frosted workspace: teal corners, a clear centre and separated icon surfaces. */
 .app-canvas {
-  background-color: var(--surface);
+  --canvas-base: var(--background);
+  --canvas-glow: var(--azure);
+  --canvas-depth: var(--foreground);
+  --frost: oklch(1 0 0);
+  --canvas-haze: transparent;
+  --icon-surface: color-mix(in oklch, var(--frost) 12%, transparent);
+  --icon-edge: color-mix(in oklch, var(--frost) 16%, transparent);
+  --workspace-shadow: 0 1px 2px color-mix(in oklch, var(--canvas-depth) 8%, transparent), 0 12px 32px -12px color-mix(in oklch, var(--canvas-depth) 20%, transparent), 0 24px 56px -24px color-mix(in oklch, var(--canvas-glow) 24%, transparent);
+  background-color: var(--canvas-base);
   background-image:
-    radial-gradient(50rem 38rem at 6% -5%, color-mix(in oklch, #0F8B8D 22%, transparent), transparent 70%),
-    radial-gradient(42rem 32rem at 96% 8%, color-mix(in oklch, #344A4F 22%, transparent), transparent 70%),
-    radial-gradient(34rem 26rem at 80% 95%, color-mix(in oklch, #f97316 10%, transparent), transparent 70%),
-    radial-gradient(60rem 42rem at 40% 110%, color-mix(in oklch, #0B2A30 14%, transparent), transparent 70%);
+    linear-gradient(var(--canvas-haze), var(--canvas-haze)),
+    radial-gradient(48rem 38rem at 0% 0%, color-mix(in oklch, var(--canvas-glow) 20%, transparent), transparent 72%),
+    radial-gradient(36rem 30rem at 100% 0%, color-mix(in oklch, var(--canvas-glow) 12%, transparent), transparent 72%),
+    radial-gradient(44rem 34rem at 100% 100%, color-mix(in oklch, var(--canvas-glow) 18%, transparent), transparent 72%),
+    radial-gradient(36rem 30rem at 0% 100%, color-mix(in oklch, var(--canvas-depth) 8%, transparent), transparent 72%);
+  background-attachment: fixed;
+}
+.dark .app-canvas {
+  --canvas-base: var(--background);
+  --canvas-depth: oklch(0.12 0.02 210);
+  --canvas-haze: color-mix(in oklch, var(--frost) 9%, transparent);
+  --icon-surface: color-mix(in oklch, var(--frost) 16%, transparent);
+  --icon-edge: color-mix(in oklch, var(--frost) 24%, transparent);
+  --workspace-shadow: inset 0 1px 0 color-mix(in oklch, var(--frost) 12%, transparent), 0 12px 32px -8px color-mix(in oklch, var(--canvas-depth) 60%, transparent), 0 24px 56px -24px color-mix(in oklch, var(--canvas-glow) 16%, transparent);
 }
 .glass-sidebar {
   background-color: color-mix(in oklch, var(--sidebar) 78%, transparent);
   backdrop-filter: blur(22px) saturate(150%);
   border-right: 1px solid color-mix(in oklch, white 8%, transparent);
 }
-.icon-patch { position: relative; background-color: color-mix(in oklch, white 6%, transparent); }
+.icon-patch {
+  position: relative;
+  background-color: var(--icon-surface, color-mix(in oklch, var(--sidebar-foreground) 12%, transparent));
+  box-shadow: inset 0 0 0 1px var(--icon-edge, var(--sidebar-border));
+}
+.dark .app-canvas .glass-sidebar {
+  background-color: color-mix(in oklch, var(--sidebar) 90%, transparent);
+  border-right-color: var(--icon-edge);
+}
+.dark .app-canvas .glass-sidebar nav a { color: var(--sidebar-foreground); }
 .nav-active .icon-patch { background-color: var(--azure); color: var(--azure-foreground); }
 
 .app-canvas main .bg-card {
   background-color: color-mix(in oklch, var(--card) 72%, transparent);
   border-color: color-mix(in oklch, white 30%, transparent);
-  box-shadow: 0 1px 2px rgb(52 74 79 / 0.18), 0 10px 28px -6px rgb(52 74 79 / 0.32), 0 24px 48px -18px rgb(11 42 48 / 0.28);
+  box-shadow: var(--workspace-shadow);
   transition: box-shadow 200ms, transform 200ms;
 }
 .app-canvas main .bg-card:hover {
   box-shadow: 0 2px 4px rgb(52 74 79 / 0.2), 0 16px 36px -8px rgb(52 74 79 / 0.42), 0 30px 60px -20px rgb(15 139 141 / 0.22);
 }
-.dark .app-canvas main .bg-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55); }
-.dark .app-canvas main .bg-card { border-color: color-mix(in oklch, white 8%, transparent); }
+.dark .app-canvas main .bg-card {
+  background-color: color-mix(in oklch, var(--card) 94%, var(--frost));
+  border-color: color-mix(in oklch, var(--frost) 20%, transparent);
+}
 .app-canvas main .bg-card .bg-card, .app-canvas main .bg-card .bg-card:hover,
 .app-canvas main .widget-preset .bg-card, .app-canvas main .widget-preset .bg-card:hover { box-shadow: none; transform: none; }
 /* Dashboard widgets clip their content, so the frame carries the same lift as cards elsewhere. */
 .app-canvas main .widget-preset {
-  box-shadow: 0 1px 2px rgb(52 74 79 / 0.18), 0 10px 28px -6px rgb(52 74 79 / 0.32), 0 24px 48px -18px rgb(11 42 48 / 0.28);
+  box-shadow: var(--workspace-shadow);
   transition: box-shadow 200ms, transform 200ms;
 }
-.dark .app-canvas main .widget-preset { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55); }
+.dark .app-canvas main .widget-preset { border-color: color-mix(in oklch, var(--frost) 20%, transparent); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .app-canvas main > * > .bg-card:hover, .app-canvas main .grid > .bg-card:hover, .app-canvas main .widget-preset:not(.outline):hover { transform: translateY(-3px); }
 }
