@@ -51,7 +51,7 @@ function FeaturesPage() {
               <a
                 key={feature.id}
                 href={`#${feature.id}`}
-                className="rounded-md border border-primary-foreground/20 px-3 py-1.5 text-sm text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                className="rounded-md border border-primary-foreground/20 px-3 py-1.5 pointer-coarse:py-2.5 text-sm text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
               >
                 {feature.eyebrow.split(" ")[0]}
               </a>

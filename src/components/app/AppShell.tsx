@@ -1,4 +1,5 @@
 import { ApiStatus } from "@/components/app/ApiStatus";
+import { whenHydrated } from "@/lib/hydration";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Menu, Plus, Search, Sparkles, LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -173,8 +174,11 @@ function useCountUp(pathname: string) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let observer: MutationObserver | undefined;
-    const timer = window.setTimeout(() => {
-      const items = Array.from(document.querySelectorAll<HTMLElement>("main .text-2xl, main .text-3xl"))
+    let cancelWait = () => {};
+    const find = () => Array.from(document.querySelectorAll<HTMLElement>("main .text-2xl, main .text-3xl"));
+    // Figures are only touched once React owns them; counting server-drawn text made the page redraw on load.
+    const timer = window.setTimeout(() => { cancelWait = whenHydrated(find, () => {
+      const items = find()
         .filter(el => el.childNodes.length === 1 && el.firstChild?.nodeType === 3 && /^[^\d]{0,2}\d[\d,]*(\.\d+)?[^\d]{0,4}$/.test(el.textContent?.trim() ?? ""))
         .map(el => { const text = el.textContent!.trim(); const m = text.match(/\d[\d,]*(\.\d+)?/)!; return { el, text, m: m[0], value: parseFloat(m[0].replace(/,/g, "")), dec: (m[1] ?? "").length - (m[1] ? 1 : 0) }; });
       const changed = new Set<Node>();
@@ -194,8 +198,8 @@ function useCountUp(pathname: string) {
         if (t < 1) frame = requestAnimationFrame(step); else observer?.disconnect();
       };
       frame = requestAnimationFrame(step);
-    }, 60);
-    return () => { clearTimeout(timer); cancelAnimationFrame(frame); observer?.disconnect(); };
+    }); }, 60);
+    return () => { clearTimeout(timer); cancelWait(); cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [pathname]);
 }
 
@@ -222,7 +226,7 @@ function TopBar({
   const clientSurface = pathname === "/app/client-portal" || role === "Client";
 
   return (
-    <header data-scrolled={scrolled ? "true" : "false"} className="app-topbar sticky top-0 z-40 grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-b-2xl border-b border-border bg-background/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:rounded-none lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:px-6">
+    <header data-scrolled={scrolled ? "true" : "false"} className="app-topbar sticky top-0 z-40 box-content grid h-16 pt-safe grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-b-2xl border-b border-border bg-background/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:rounded-none lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild className="lg:hidden">
@@ -304,7 +308,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           : "Search everything… projects, invoices, people, defects";
 
   return (
-    <div className="app-canvas flex min-h-screen">
+    <div className="app-canvas app-canvas-page flex min-h-dvh px-safe">
       <aside className={cn("hidden shrink-0 transition-[width] duration-[120ms] ease-out lg:block", sidebar.collapsible ? "w-[4.25rem]" : "w-[17rem]")}>
         <div
           data-testid="app-sidebar"
@@ -333,7 +337,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           {!signedIn && <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>}
           {role === "Client" && pathname !== "/app/client-portal" ? null : <div key={pathname} className="page-reveal">{children ?? <Outlet />}</div>}
         </main>
-        <footer className="flex justify-end px-4 pb-3 lg:px-6"><ApiStatus /></footer>
+        <footer className="flex justify-end px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6"><ApiStatus /></footer>
       </div>
     </div>
   );

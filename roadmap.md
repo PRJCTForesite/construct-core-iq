@@ -183,3 +183,10 @@
 # Document files (live mode)
 - [x] Real uploads with versions, downloads, Versions panel, locked earlier versions and the Storage card
 - [ ] Try a real upload and download against the hosted server (only checked with stand-in replies so far)
+
+# Sign-in tweaks, phone layout and create forms (Dec 2026)
+- [x] Sign-in: demo key icon removed; "Protect your account" offers only the methods the server lists
+- [ ] Phone audit at 360/390/430, portrait and landscape: jitter, overflow, tap targets, input size, safe areas, skeletons, tables as cards
+- [ ] Shared create-form kit: bottom sheet / wide dialog, cards, date chips, currency, people picker, preview strip, help
+- [ ] Rebuild create forms: project, task, defect, document, invitation / team member, company and the rest
+- [ ] Tests and browser checks

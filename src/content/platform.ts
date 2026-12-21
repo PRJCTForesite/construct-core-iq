@@ -77,6 +77,14 @@ export type PlatformRecord = {
   meetingUrl?: string;
   outdoor?: boolean;
   weatherNote?: string;
+  /** Captured by the create forms in sample mode only; the server does not store these yet, so they are never sent. */
+  client?: string;
+  location?: string;
+  contractValue?: number;
+  checklist?: { text: string; done: boolean }[];
+  /** A picked photo, kept for this browser session only. */
+  photo?: string;
+  attachment?: string;
   remote?: RemoteRef;
 };
 /** Project value for display; outside companies see "Not shared" instead of $0. */

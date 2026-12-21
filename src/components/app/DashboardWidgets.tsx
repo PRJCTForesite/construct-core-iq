@@ -207,7 +207,7 @@ export function DashboardWidgets({ widgets, sections = [], account }: { widgets:
     </div>
     {editing && layout.hidden.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Hidden widgets">{layout.hidden.map(id => <Button key={id} variant="outline" size="sm" onClick={() => setLayout(current => ({ ...current, hidden: current.hidden.filter(item => item !== id) }))}><Eye />{widgets.find(widget => widget.id === id)?.title}</Button>)}</div>}
     <p role="status" className={cn('text-xs text-muted-foreground', !status && 'sr-only')}>{status}</p>
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
+    <DndContext id="dashboard-widgets" sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
       if (!over || active.id === over.id) return;
       const from = groupOf(active.id as WidgetId), to = groupOf(over.id as WidgetId);
       if (from !== to) moveTo(active.id as WidgetId, to);

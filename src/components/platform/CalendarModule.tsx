@@ -108,7 +108,7 @@ export function CalendarModule() {
       <Button variant="outline" size="sm" aria-pressed={clashesOnly} onClick={() => setClashesOnly(value => !value)}>{clashesOnly ? 'Show all items' : 'Show clashes'}</Button>
     </div>}
 
-    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => setActiveId(String(active.id))} onDragCancel={() => setActiveId(null)} onDragEnd={({ active, over }) => {
+    <DndContext id="calendar-board" sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => setActiveId(String(active.id))} onDragCancel={() => setActiveId(null)} onDragEnd={({ active, over }) => {
       setActiveId(null);
       const record = active.data.current?.['record'] as PlatformRecord | undefined;
       const target = over ? String(over.id) : '';
@@ -142,7 +142,7 @@ export function CalendarModule() {
             <div className="min-w-0"><h3 className="text-base font-bold">Up next</h3><p className="text-xs text-muted-foreground">{todayCount} today · {next.length} in range{urgent ? ` · ${urgent} need attention` : ''}</p></div>
             <div className="w-40"><Choice label="Time frame" value={range} options={[...UPCOMING_RANGES]} onChange={v => setRange(v as UpcomingRange)} /></div>
           </div>
-          <ol className="max-h-[36rem] space-y-2 overflow-y-auto">
+          <ol className="space-y-2 lg:max-h-[36rem] lg:overflow-y-auto">
             {next.map((r, i) => { const t = calendarType(r); const flag = CALENDAR_TYPES[t].rank === 0 || r.priority === 'High'; const first = i === 0 || next[i - 1]?.date !== r.date; const weather = outdoorWeatherNote(r); const call = phoneHref(r.phone); const join = safeMeetingUrl(r.meetingUrl); return <li key={r.id}>
               {first && <p className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground first:mt-0">{whenLabel(r.date, TODAY)}{whenLabel(r.date, TODAY).startsWith('In') || ['Today', 'Tomorrow'].includes(whenLabel(r.date, TODAY)) ? ` · ${format(parseISO(r.date), 'EEE d MMM')}` : ''}</p>}
               <article style={tone(t)} className="rounded-lg border border-border border-l-4 border-l-(--tone) bg-background/60 p-3 transition hover:bg-accent/60">

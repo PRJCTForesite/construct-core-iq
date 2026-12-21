@@ -12,7 +12,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 rounded-b-2xl border-b border-border bg-background/85 backdrop-blur-md lg:rounded-none">
+    <header className="sticky top-0 z-50 pt-safe rounded-b-2xl border-b border-border bg-background/85 backdrop-blur-md lg:rounded-none">
       <div className="container-page flex h-16 items-center justify-between gap-6">
         <Logo />
 

@@ -42,7 +42,7 @@ function CommunicationsPage() {
       <LiveRegister kind="Communication" title="RFIs, site instructions & messages" module="Communications" detail={r=>`${r.category} · ${r.person}`} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)_minmax(0,0.8fr)]">
-        <Panel title="Inbox" bodyClassName="p-0 sm:p-0" className="max-h-[42rem] overflow-y-auto">
+        <Panel title="Inbox" bodyClassName="p-0 sm:p-0" className="lg:max-h-[42rem] lg:overflow-y-auto">
           {GROUPS.map((group) => (
             <div key={group}>
               <p className="border-b border-border bg-surface px-4 py-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">

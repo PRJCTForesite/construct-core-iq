@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { liveFinishSignIn, type LiveSession, type StepReply } from "@/lib/services/liveAuth";
-import { codeError, createStepsApi, digitsOnly, groupSecret, isMfaMethod, mergeStep, METHOD_SWITCH, recoveryCodesText, SETUP_METHODS, stepScreen, withoutRecoveryCodes, type CodeError, type MfaMethod } from "@/lib/services/signInSteps";
+import { codeError, createStepsApi, digitsOnly, groupSecret, isMfaMethod, mergeStep, METHOD_SWITCH, recoveryCodesText, setupMethods, stepScreen, withoutRecoveryCodes, type CodeError, type MfaMethod } from "@/lib/services/signInSteps";
 
 const azure = "bg-azure text-azure-foreground hover:bg-azure/90";
 const copy = (text: string, done: string) => { void navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error("Copy didn't work. Select the text and copy it yourself.")); };
@@ -68,8 +68,8 @@ export function RecoveryCodes({ codes, onContinue }: { codes: string[]; onContin
 }
 
 /** The three ways to get a sign-in code, as cards. */
-export function MethodCards({ busy, current, onChoose }: { busy: boolean; current?: string | null | undefined; onChoose: (method: MfaMethod) => void }) {
-  return <div className="grid gap-3">{SETUP_METHODS.map(({ method, title, text, recommended }) => <article key={method} className={`rounded-lg border p-4 ${recommended ? "border-azure" : "border-border"}`}>
+export function MethodCards({ busy, current, offered, onChoose }: { busy: boolean; current?: string | null | undefined; offered?: readonly unknown[] | null | undefined; onChoose: (method: MfaMethod) => void }) {
+  return <div className="grid gap-3">{setupMethods(offered).map(({ method, title, text, recommended }) => <article key={method} className={`rounded-lg border p-4 ${recommended ? "border-azure" : "border-border"}`}>
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{title}</h2>{recommended && <span className="rounded-md bg-azure/10 px-2 py-0.5 text-xs font-semibold text-azure">Recommended</span>}</div>
     <p className="mt-1 text-muted-foreground">{text}</p>
     <Button type="button" size="sm" variant={recommended ? "default" : "outline"} disabled={busy || current === method} className={`mt-3 ${recommended ? azure : ""}`} onClick={() => onChoose(method)}>{current === method ? "In use" : `Use ${title.replace(" (most secure)", "").toLowerCase()}`}</Button>
@@ -152,7 +152,7 @@ export function SignInSteps({ initial, remember = false, onDone, onRestart }: { 
 
   if (screen === "choose_mfa") return <StepFrame icon={<ShieldCheck className="h-5 w-5" />} title="Protect your account">
     <p className="text-muted-foreground">You'll enter a code each time you sign in. You can change this later in Account security.</p>
-    <MethodCards busy={busy} onChoose={chosen => void run(() => api.chooseMfa(token, chosen))} />
+    <MethodCards busy={busy} offered={reply.methods} onChoose={chosen => void run(() => api.chooseMfa(token, chosen))} />
     {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
   </StepFrame>;
 

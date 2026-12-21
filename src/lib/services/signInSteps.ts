@@ -13,6 +13,11 @@ export const SETUP_METHODS: { method: Exclude<MfaMethod, 'recovery'>; title: str
   { method: 'sms', title: 'Text message', text: 'We text a code to your mobile.' },
   { method: 'email', title: 'Email', text: 'We email a code to your address.' },
 ];
+/** "Protect your account" offers only the methods the server lists; an older reply without a list offers all three. */
+export function setupMethods(offered: readonly unknown[] | null | undefined) {
+  if (!Array.isArray(offered)) return SETUP_METHODS;
+  return SETUP_METHODS.filter(item => offered.includes(item.method));
+}
 export const METHOD_SWITCH: Record<MfaMethod, string> = { sms: 'Text me a code instead', email: 'Email me a code instead', recovery: 'Use a recovery code', totp: 'Use my authenticator app' };
 export const METHOD_NAME: Record<string, string> = { totp: 'Authenticator app', sms: 'Text message', email: 'Email', recovery: 'Recovery code' };
 export const isMfaMethod = (value: unknown): value is MfaMethod => value === 'totp' || value === 'recovery' || value === 'sms' || value === 'email';

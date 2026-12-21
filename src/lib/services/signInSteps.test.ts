@@ -110,3 +110,14 @@ describe('reset password', () => {
   });
   it('groups an authenticator key in fours', () => expect(groupSecret('JBSWY3DPEHPK3PXP')).toBe('JBSW Y3DP EHPK 3PXP'));
 });
+
+describe('protect your account: which methods are offered', () => {
+  it('offers only what the server lists, so no text-message card for ["totp","email"]', async () => {
+    const { setupMethods } = await import('./signInSteps');
+    expect(setupMethods(['totp', 'email']).map(item => item.method)).toEqual(['totp', 'email']);
+  });
+  it('offers all three when the reply carries no list', async () => {
+    const { setupMethods } = await import('./signInSteps');
+    expect(setupMethods(undefined).map(item => item.method)).toEqual(['totp', 'sms', 'email']);
+  });
+});

@@ -46,7 +46,7 @@
 - Prefer container-query card layouts over horizontal scroll for wide data; pages scroll vertically only.
 - App sidebar rests as icons and overlays only while the cursor is on a nav item; no pinned state.
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active); top-level cards and widget frames carry layered shadows that lift on hover.
-- Lovable editor previews (src/lib/preview-host.ts) auto-start the mock demo session on /app; the /login key icon is a demo entry only on previews or verified team devices; published domains require sign-in.
+- Lovable editor previews (src/lib/preview-host.ts) auto-start the mock demo session on /app; /login has no demo entry icon; published domains require sign-in.
 - Count-up edits only the text node (off for reduced motion); open pop-overs blur the page via one :has() rule in styles.css.
 - Widget content ≤30% over its tile shrinks (FitToWidget); more scrolls.
 - Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — no gaps.

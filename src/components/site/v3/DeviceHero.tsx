@@ -36,14 +36,14 @@ export function DeviceHero() {
               <span className="ml-2 text-[10px] text-muted-foreground">Foresite dashboard · Sample workspace</span>
             </div>
             <div className="aspect-[16/10] bg-surface">
-              <img src={dashboardDesktop} alt="The current Foresite dashboard showing business health, critical alerts and financials" className="size-full object-cover object-top" />
+              <img src={dashboardDesktop} alt="The current Foresite dashboard showing business health, critical alerts and financials" width={1440} height={900} className="size-full object-cover object-top" />
             </div>
           </div>
           <div className="mx-[-6%] h-3 rounded-b-xl bg-foreground/80" />
           <div className="absolute -bottom-2 right-0 w-[30%] min-w-28 rounded-[1.6rem] border-[6px] border-foreground/90 bg-surface p-2 shadow-2xl sm:-right-6">
             <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-foreground/80" />
             <div className="aspect-[390/844] overflow-hidden rounded-[1rem] bg-background">
-              <img src={dashboardMobile} alt="The current Foresite mobile dashboard with business health and alerts" className="size-full object-cover object-top" />
+              <img src={dashboardMobile} alt="The current Foresite mobile dashboard with business health and alerts" width={390} height={844} className="size-full object-cover object-top" />
             </div>
           </div>
         </div>

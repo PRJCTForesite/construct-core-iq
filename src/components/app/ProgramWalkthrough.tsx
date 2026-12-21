@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CircleHelp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { whenHydrated } from '@/lib/hydration';
 import { authService } from '@/lib/services/authService';
 import { recordShown, walkthroughSteps, walkthroughKey, pageWalkthroughSteps } from '@/lib/walkthrough';
 
@@ -31,9 +32,12 @@ export function ProgramWalkthrough({ scope, steps, replay, onClose, pageGuide = 
       seen.current = recordShown(seen.current, current.id);
       try { localStorage.setItem(key.current, JSON.stringify(seen.current)); } catch { /* Browser-only preference. */ }
     }
-    current.target.classList.add('program-walkthrough-target');
-    current.target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    return () => current.target.classList.remove('program-walkthrough-target');
+    // Wait until React owns the target: marking server-drawn markup made the page redraw and jump on load.
+    const cancel = whenHydrated(() => [current.target], () => {
+      current.target.classList.add('program-walkthrough-target');
+      current.target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+    return () => { cancel(); current.target.classList.remove('program-walkthrough-target'); };
   }, [current, pageGuide]);
   useLayoutEffect(() => {
     if (!current) return;
@@ -51,7 +55,8 @@ export function ProgramWalkthrough({ scope, steps, replay, onClose, pageGuide = 
         left = Math.max(bounds.left + 12, Math.min(left, bounds.right - width - 12));
         top = Math.max(bounds.top + 12, Math.min(top, bounds.bottom - height - 12));
       }
-      setPosition({left: left - (bounds?.left ?? 0), top: top - (bounds?.top ?? 0) + (dialog?.scrollTop ?? 0), width});
+      const next = {left: left - (bounds?.left ?? 0), top: top - (bounds?.top ?? 0) + (dialog?.scrollTop ?? 0), width};
+      setPosition(previous => previous && previous.left === next.left && previous.top === next.top && previous.width === next.width ? previous : next);
     }
     place(); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
     const observer = new ResizeObserver(place); if (tip.current) observer.observe(tip.current);
