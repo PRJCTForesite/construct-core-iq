@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/components/app/PageSkeleton';
 import { useEffect, useState } from 'react';
 import { createDocumentsApi, type ApiStorage } from '@/lib/api/foresiteApi';
 import { liveClient } from '@/lib/services/liveClient';
@@ -23,6 +24,6 @@ export function StorageCard() {
   if (!admin) return null;
   return <section aria-label="Storage" className="space-y-3 rounded-lg border border-border bg-card p-4">
     <h3 className="font-semibold">Storage</h3>
-    {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : storage ? <StorageSummary storage={storage} /> : <p role="status" className="text-sm text-muted-foreground">Loading storage…</p>}
+    {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : storage ? <StorageSummary storage={storage} /> : <PanelSkeleton lines={3} label="Loading storage" />}
   </section>;
 }

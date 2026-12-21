@@ -1,3 +1,4 @@
+import { CardGridSkeleton } from "@/components/app/PageSkeleton";
 import { useState } from "react";
 import { usePlatform } from "@/components/platform/PlatformProvider";
 import { money, projectValueHidden } from "@/content/platform";
@@ -30,7 +31,7 @@ const STATUS_TONE: Record<string, Tone | undefined> = { "At Risk": "warn", Delay
 function ProjectsPage() {
  const store=usePlatform();
  const [search,setSearch]=useState("");
- const rows=store.records.filter(r=>r.kind==="Project" && r.title.toLowerCase().includes(search.toLowerCase())).map(r=>({...PROJECT_ROWS.find(x=>x.id===r.id),id:r.id,name:r.title,status:r.status,progress:r.progress,budget:projectValueHidden(r)?"Not shared":store.can("Financials")?money(r.amount):"Access Restricted",milestone:r.notes,address:r.address??""}));
+ const rows=store.records.filter(r=>r.kind==="Project" && r.title.toLowerCase().includes(search.toLowerCase())).map(r=>({...PROJECT_ROWS.find(x=>x.id===r.id),id:r.id,name:r.title,status:r.status,progress:r.progress,budget:projectValueHidden(r)?"Not shared":store.can("Financials")?money(r.amount):"Access Restricted",milestone:r.notes,address:r.address??"",client:r.client??"",type:r.category!=="Project"?r.category:"",photo:r.photo??""}));
  const all=store.records.filter(r=>r.kind==="Project");
  const tally=(status:string)=>all.filter(r=>r.status===status).length;
   return (
@@ -61,13 +62,15 @@ function ProjectsPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <Link key={row.id} to="/app/projects/$projectId" params={{ projectId: row.id }} className="group">
+          <Link key={row.id} to="/app/projects/$projectId" params={{ projectId: row.id }} data-record-title={row.name} className="group block rounded-xl">
             <Panel className="h-full transition-colors group-hover:border-azure/40">
+              {row.photo && <img src={row.photo} alt="" width={640} height={240} loading="lazy" className="mb-4 h-28 w-full rounded-lg object-cover" />}
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 <Avatar initials={row.name.split(" ").map((p) => p[0]).join("").slice(0, 2)} className="h-10 w-10 text-xs" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-foreground">{row.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{row.milestone ? `Next: ${row.milestone}` : row.address || "No milestone set"}</span>
+                  {(row.client || row.type) && <span className="block truncate text-xs text-muted-foreground">{[row.client, row.type].filter(Boolean).join(" · ")}</span>}
                 </span>
                 <StatusPill tone={STATUS_TONE[row.status] ?? "muted"}>{row.status}</StatusPill>
               </div>
@@ -88,7 +91,7 @@ function ProjectsPage() {
           </Link>
         ))}
       </div>
-      {!rows.length && <p className="py-10 text-center text-sm text-muted-foreground">{search ? "No matching projects" : "No projects yet. Use New Project to add your first one."}</p>}
+      {!rows.length && store.liveData.status === "connecting" && !search ? <CardGridSkeleton label="Loading projects" /> : !rows.length && <p className="py-10 text-center text-sm text-muted-foreground">{search ? "No matching projects" : "No projects yet. Use New Project to add your first one."}</p>}
     </div>
   );
 }

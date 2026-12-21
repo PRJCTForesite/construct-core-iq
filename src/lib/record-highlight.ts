@@ -4,6 +4,8 @@
  */
 import type { RecordKind } from '@/content/platform';
 
+/** Fired by a field's "?" so the form guide steps aside. */
+export const FIELD_HELP_EVENT = 'foresite:field-help';
 export const RECORD_CREATED_EVENT = 'foresite:record-created';
 export const RECORD_VIEW_EVENT = 'foresite:record-view';
 export type RecordSignal = { kind: RecordKind; title: string };

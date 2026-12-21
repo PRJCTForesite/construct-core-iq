@@ -1,6 +1,7 @@
 import { BETA_PREVIEW_KEY } from '@/content/onboarding';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { announceCreated, viewRecord } from '@/lib/record-highlight';
 import { PlatformContext as Context, type LiveDataState } from './platform-context';
 import { makeRecord, type PlatformRecord, type RecordKind } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
@@ -116,7 +117,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       // New database records: wait for the server, keep the form open on failure.
       setLiveData(state => ({ ...state, saving: true }));
       live.save(r, recordsRef.current)
-        .then(async () => { toast.success(`${r.kind} saved to your Foresite database`); notify(`${r.kind} created: ${r.title}`); if (!keepOpen) edit(null); await refreshLive(true); })
+        .then(async () => { toast.success(`${r.kind} created`, { description: `${r.title} · saved to your Foresite database`, action: { label: 'View', onClick: () => viewRecord(r.kind, r.title) } }); notify(`${r.kind} created: ${r.title}`); if (!keepOpen) edit(null); await refreshLive(true); announceCreated(r.kind, r.title); })
         .catch(error => { handleLiveError(error); if (!showInlineSaveError(error, r)) toast.error(`${r.kind} not saved: ${errorText(error)}`); })
         .finally(() => setLiveData(state => ({ ...state, saving: false })));
       return;

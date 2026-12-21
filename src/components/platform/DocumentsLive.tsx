@@ -1,5 +1,9 @@
+import { ListSkeleton } from '@/components/app/PageSkeleton';
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Download, FileText, Plus, Search, Upload } from 'lucide-react';
+import { ChoiceCards, Field, FileDrop, FormActions, FormSheet, MoreDetails, NotesField, PersonPicker, PreviewCard, Section } from '@/components/forms/FormKit';
+import { DOCUMENT_TYPE_CARDS, OTHER_DOCUMENT_CATEGORIES, documentCard, guessDocumentCategory, titleFromFileName } from '@/lib/form-kit';
+import { announceCreated } from '@/lib/record-highlight';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,9 +97,14 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
     if (!file) return;
     const problem = checkFile(file);
     setNewFile(file); setMadeId(null);
-    setForm({ title: file.name.replace(/\.[^.]+$/, ''), project: projectId !== undefined ? String(projectId) : project !== ALL_PROJECTS ? projects.find(item => item.name === project)?.id ?? '' : projects.length === 1 ? projects[0]?.id ?? '' : '', category: category !== ALL_CATEGORIES ? category : 'Correspondence', label: '', note: '' });
+    setForm({ title: file.name.replace(/\.[^.]+$/, ''), project: projectId !== undefined ? String(projectId) : project !== ALL_PROJECTS ? projects.find(item => item.name === project)?.id ?? '' : projects.length === 1 ? projects[0]?.id ?? '' : '', category: category !== ALL_CATEGORIES ? category : guessDocumentCategory(file.name, file.type), label: '', note: '' });
     setNewUpload(problem ? { name: file.name, percent: 0, error: problem } : null);
   }
+  const [newTried, setNewTried] = useState(false);
+  const [newMore, setNewMore] = useState(false);
+  function closeNew() { setNewFile(null); setNewUpload(null); setMadeId(null); setNewTried(false); }
+  /** Swapping the file inside the form keeps what the person already typed. */
+  function replaceNewFile(file: File) { const problem = checkFile(file); setNewFile(file); setMadeId(null); setForm(current => ({ ...current, title: current.title.trim() ? current.title : titleFromFileName(file.name) })); setNewUpload(problem ? { name: file.name, percent: 0, error: problem } : null); }
   function chooseRevision(file: File | undefined) {
     if (!file) return;
     const problem = checkFile(file);
@@ -108,7 +117,9 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
 
   async function submitNew(event: FormEvent) {
     event.preventDefault();
-    if (!newFile || busy || !form.project || !form.title.trim() || checkFile(newFile)) return;
+    if (!newFile || busy) return;
+    // Say what is missing next to the field instead of a button that does nothing.
+    if (!form.project || !form.title.trim() || checkFile(newFile)) { setNewTried(true); return; }
     setBusy(true); setNewUpload({ name: newFile.name, percent: 0, error: null });
     const api = createDocumentsApi(liveClient());
     let id = madeId;
@@ -117,7 +128,8 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
       if (id === null) { const made = await api.create({ project_id: Number(form.project), title: form.title.trim(), category: form.category }); id = made.document_id; setMadeId(id); }
       const version = await uploadDocumentFile(api, API_URL ?? '', id, newFile, { revisionLabel: form.label, note: form.note, onProgress: percent => setNewUpload({ name: newFile.name, percent, error: null }) });
       toast.success(`Uploaded as version ${version.version_number}`);
-      setNewFile(null); setNewUpload(null); setMadeId(null);
+      setNewFile(null); setNewUpload(null); setMadeId(null); setNewTried(false);
+      announceCreated('Document', form.title.trim());
       await refreshDocument(id);
     } catch (error) {
       if (upgradeFromError(error)) setUpgrade(upgradeFromError(error));
@@ -165,7 +177,7 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
       {projectId === undefined && <div className="flex flex-wrap gap-2">{DOCUMENT_CATEGORIES.map(item => <Button key={item} size="sm" variant={category === item ? 'default' : 'outline'} onClick={() => setCategory(category === item ? ALL_CATEGORIES : item)}><FileText />{item}</Button>)}</div>}
       {loadError && <p role="alert" className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">{loadError}</p>}
       <div data-testid="document-list" onDragOver={event => { if (canUpload) { event.preventDefault(); setDragging(true); } }} onDragLeave={() => setDragging(false)} onDrop={drop} className={`rounded-lg border bg-card transition-colors ${dragging ? 'border-azure bg-azure/5' : 'border-border'}`}>
-        {docs === null ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Loading documents…</p> : !rows.length ? <p className="p-8 text-center text-sm text-muted-foreground">{docs.length ? 'No matching documents' : canUpload ? 'No documents yet. Drop a file here or choose Upload.' : 'No documents have been shared here yet.'}</p> : <ul className="divide-y divide-border">{rows.map(doc => {
+        {docs === null ? <ListSkeleton rows={5} label="Loading documents" /> : !rows.length ? <p className="p-8 text-center text-sm text-muted-foreground">{docs.length ? 'No matching documents' : canUpload ? 'No documents yet. Drop a file here or choose Upload.' : 'No documents have been shared here yet.'}</p> : <ul className="divide-y divide-border">{rows.map(doc => {
           const version = doc.current_version ?? null;
           return <li key={String(doc.document_id)} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             <FileText aria-hidden="true" className="h-6 w-6 shrink-0 text-azure" />
@@ -183,19 +195,27 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
       </div>
     </>}
 
-    <Dialog open={newFile !== null} onOpenChange={value => { if (!value && !busy) { setNewFile(null); setNewUpload(null); setMadeId(null); } }}><DialogContent className="max-h-[85vh] overflow-y-auto">
-      <DialogHeader><DialogTitle>Upload document</DialogTitle><DialogDescription>{newFile ? `${newFile.name} · ${formatBytes(newFile.size)}` : ''}</DialogDescription></DialogHeader>
-      <form onSubmit={submitNew} className="space-y-4">
-        <label className="grid gap-2 text-sm">Title<Input value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required /></label>
-        {projectId === undefined && <div className="grid gap-2 text-sm"><Choice label="Project" value={form.project ? projectName(form.project) : ''} options={projects.map(item => item.name)} onChange={name => setForm({ ...form, project: projects.find(item => item.name === name)?.id ?? '' })} />{!projects.length && <p className="text-xs text-muted-foreground">Create a project first, then add its documents.</p>}</div>}
-        <Choice label="Document category" value={form.category} options={[...DOCUMENT_CATEGORIES]} onChange={value => setForm({ ...form, category: value })} />
-        <label className="grid gap-2 text-sm">Revision label (optional)<Input value={form.label} maxLength={60} placeholder="Rev A" onChange={event => setForm({ ...form, label: event.target.value })} /></label>
-        <label className="grid gap-2 text-sm">Note (optional)<Textarea value={form.note} maxLength={2000} rows={2} onChange={event => setForm({ ...form, note: event.target.value })} /></label>
-        <UploadProgress state={newUpload} />
-        {upgrade && newUpload?.error && <UpgradeCard upgrade={upgrade} />}
-        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || Boolean(newProblem) || !form.project || !form.title.trim()}>{busy ? 'Uploading…' : newUpload?.error && !newProblem ? 'Try again' : 'Upload'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => { setNewFile(null); setNewUpload(null); setMadeId(null); }}>Cancel</Button></div>
-      </form>
-    </DialogContent></Dialog>
+    <FormSheet open={newFile !== null} locked={busy} onClose={closeNew} title="New document" helper="Check the details we filled in from the file, then upload." onSubmit={submitNew}
+      preview={<PreviewCard><div className="overflow-hidden rounded-lg border border-border bg-card"><span className="flex aspect-[5/2] items-center justify-center border-b border-border bg-surface"><FileText className="h-10 w-10 text-azure" /></span><div className="p-3"><span className={`block break-words text-sm font-semibold ${form.title.trim() ? '' : 'text-muted-foreground'}`}>{form.title.trim() || 'Document title'}</span><span className="mt-1 block text-xs text-muted-foreground">{form.category} · {form.label.trim() || 'Version 1'}</span><span className="mt-1 block text-xs text-muted-foreground">{form.project ? projectName(form.project) : 'No project chosen'}{newFile ? ` · ${formatBytes(newFile.size)}` : ''}</span></div></div></PreviewCard>}
+      footer={<FormActions onCancel={closeNew} busy={busy} busyLabel="Uploading…" label={newUpload?.error && !newProblem ? 'Try again' : 'Upload document'} />}>
+      <Field label="File" hint="Choose, drop or photograph the file."><FileDrop file={newFile ? { name: newFile.name, detail: formatBytes(newFile.size) } : null} onFile={file => { if (file) replaceNewFile(file); }} problem={newProblem} /></Field>
+      <Section title="The essentials">
+        <Field label="Document title" htmlFor="new-document-title" required hint="Name the document so it is easy to find." error={newTried && !form.title.trim() ? 'Give the document a title.' : null}><Input id="new-document-title" className="h-11 text-base" maxLength={160} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></Field>
+        <Field label="Document type" hint="Choose the kind of document.">
+          <ChoiceCards label="Document type" value={documentCard(form.category)} columns="grid-cols-2 sm:grid-cols-5" options={DOCUMENT_TYPE_CARDS.map(card => ({ value: card.label, label: card.label }))} onChange={value => { const card = DOCUMENT_TYPE_CARDS.find(item => item.label === value); if (card) setForm({ ...form, category: card.category }); }} />
+          {documentCard(form.category) === 'Other' && <ChoiceCards label="Other document type" variant="segmented" value={form.category} options={OTHER_DOCUMENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={value => setForm({ ...form, category: value })} />}
+        </Field>
+        {projectId === undefined && <Field label="Project" required hint="Choose the project this document belongs to." error={newTried && !form.project ? projects.length ? 'Choose which project this document belongs to.' : 'Create a project first, then add its documents.' : null}>
+          {projects.length <= 6 ? <ChoiceCards label="Project" variant="segmented" value={form.project} options={projects.map(item => ({ value: item.id, label: item.name }))} onChange={value => setForm({ ...form, project: value })} />
+            : <PersonPicker label="Project" value={form.project ? projectName(form.project) : ''} none={null} addLabel={null} search="Search projects" entries={projects.map(item => ({ name: item.name }))} onChange={name => setForm({ ...form, project: projects.find(item => item.name === name)?.id ?? '' })} />}
+          {!projects.length && !newTried && <p className="text-sm text-muted-foreground">Create a project first, then add its documents.</p>}
+        </Field>}
+        <Field label="Revision label" htmlFor="new-document-revision" hint="Enter the revision printed on the document, such as Rev A."><Input id="new-document-revision" className="h-11 text-base" value={form.label} maxLength={60} placeholder="Rev A" onChange={event => setForm({ ...form, label: event.target.value })} /></Field>
+      </Section>
+      <MoreDetails open={newMore} onOpenChange={setNewMore}><Field label="Note" htmlFor="new-document-note" hint="Say what this version is for."><NotesField id="new-document-note" label="Note" value={form.note} limit={2000} placeholder="What this version is for" onChange={value => setForm({ ...form, note: value })} /></Field></MoreDetails>
+      <UploadProgress state={newUpload} />
+      {upgrade && newUpload?.error && <UpgradeCard upgrade={upgrade} />}
+    </FormSheet>
 
     <Sheet open={open !== null} onOpenChange={value => { if (!value && !busy) setOpenId(null); }}><SheetContent className="w-full overflow-y-auto sm:max-w-xl">{open && <>
       <SheetTitle className="pr-8">{open.title}</SheetTitle>
@@ -217,7 +237,7 @@ export function DocumentsLive({ projectId }: { projectId?: ApiId }) {
         </form>}
         <section aria-label="Versions" className="space-y-3">
           <h3 className="text-sm font-semibold">Versions</h3>
-          {versionsError ? <p role="alert" className="text-sm text-muted-foreground">{versionsError}</p> : !versions ? <p role="status" className="text-sm text-muted-foreground">Loading versions…</p> : !versions.versions.length ? <p className="text-sm text-muted-foreground">No versions yet.</p> : <ul className="divide-y divide-border rounded-lg border border-border">{versions.versions.map(version => <li key={version.version_number} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3">
+          {versionsError ? <p role="alert" className="text-sm text-muted-foreground">{versionsError}</p> : !versions ? <ListSkeleton rows={2} label="Loading versions" /> : !versions.versions.length ? <p className="text-sm text-muted-foreground">No versions yet.</p> : <ul className="divide-y divide-border rounded-lg border border-border">{versions.versions.map(version => <li key={version.version_number} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3">
             <span className="min-w-0"><span className="block text-sm font-medium">{versionLabel(version)}</span><span className="block break-words text-xs text-muted-foreground">{[version.original_filename, formatBytes(version.size_bytes), formatDay(version.uploaded_at)].filter(Boolean).join(' · ')}</span>{version.note && <span className="block text-xs text-muted-foreground">{version.note}</span>}</span>
             <Button size="sm" variant="outline" aria-label={`Download ${versionLabel(version)}`} onClick={() => void download(open, version.version_number)}><Download /> Download</Button>
           </li>)}</ul>}

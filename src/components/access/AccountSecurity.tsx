@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "@/components/app/PageSkeleton";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,7 @@ export function AccountSecurity() {
   const form = (onSubmit: () => void, children: ReactNode) => <form noValidate className="space-y-4" onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>{children}</form>;
 
   if (loadError) return <p role="alert" className="text-sm text-destructive">{loadError} <Button variant="link" className="h-auto px-0" onClick={load}>Try again</Button></p>;
-  if (!summary) return <p role="status" className="text-sm text-muted-foreground">Loading your security settings…</p>;
+  if (!summary) return <PanelSkeleton lines={6} label="Loading your security settings" />;
   const totp = summary.mfa_method === "totp";
   const row = (label: string, value: ReactNode, verified?: boolean | null) => <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="flex items-center gap-2 text-sm font-medium">{value}{verified === undefined || verified === null ? null : <Pill tone={verified ? "good" : "muted"}>{verified ? "Verified" : "Not verified"}</Pill>}</dd></div>;
   return <div className="space-y-6">

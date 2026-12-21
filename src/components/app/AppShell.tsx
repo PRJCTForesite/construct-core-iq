@@ -1,5 +1,7 @@
 import { ApiStatus } from "@/components/app/ApiStatus";
 import { whenHydrated } from "@/lib/hydration";
+import { highlightRecord, RECORD_CREATED_EVENT, RECORD_VIEW_EVENT, type RecordSignal } from "@/lib/record-highlight";
+import { RECORD_HOME } from "@/lib/form-kit";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Menu, Plus, Search, Sparkles, LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -271,6 +273,14 @@ function TopBar({
 /** Chrome for the signed-in application. Presentational only. */
 export function AppShell({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
+  // A new item is outlined on its main page; "View" on the toast goes there first.
+  useEffect(() => {
+    let cancel = () => {};
+    const created = (event: Event) => { cancel(); cancel = highlightRecord((event as CustomEvent<RecordSignal>).detail.title); };
+    const view = (event: Event) => { const { kind, title } = (event as CustomEvent<RecordSignal>).detail; cancel(); void navigate({ to: RECORD_HOME[kind] }).then(() => { cancel = highlightRecord(title); }); };
+    window.addEventListener(RECORD_CREATED_EVENT, created); window.addEventListener(RECORD_VIEW_EVENT, view);
+    return () => { cancel(); window.removeEventListener(RECORD_CREATED_EVENT, created); window.removeEventListener(RECORD_VIEW_EVENT, view); };
+  }, [navigate]);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { role } = usePlatform();
   const signedIn = useLiveIdentity();

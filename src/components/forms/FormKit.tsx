@@ -14,9 +14,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SOFT_TONE, type Tone } from '@/components/app/primitives';
 import { cn } from '@/lib/utils';
+import { FIELD_HELP_EVENT } from '@/lib/record-highlight';
 import { chipDate, chipFor, DATE_CHIPS, formatAuDate, formatMoneyInput, fromIsoDay, initialsOf, MONEY_CHIPS, moneyChipLabel, NOTES_LIMIT, notesHint, parseMoneyInput, toIsoDay, type DateChip } from '@/lib/form-kit';
 
-export const FIELD_HELP_EVENT = 'foresite:field-help';
 
 /** Bottom sheet on phones, centred wide dialog from tablet up. Title, one helper line, scrolling body, sticky footer. */
 export function FormSheet({ open, onClose, title, helper, onSubmit, formRef, bodyRef, children, preview, footer, locked = false }: {

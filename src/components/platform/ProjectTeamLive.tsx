@@ -3,10 +3,11 @@ import { toast } from "sonner";
 import { Avatar, Panel } from "@/components/app/primitives";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChoiceCards, Field, FormActions, FormSheet, PersonPicker, Section } from "@/components/forms/FormKit";
 import { liveClient, isNoticeError } from "@/lib/services/liveClient";
 import { activeMembership, isOutsideRole, ORGANISATION_CHANGE_EVENT, readLiveSession } from "@/lib/services/liveAuth";
-import { createProjectTeamApi, placesFull, placesLine, REMOVE_CONFIRM, TEAM_ROLES, type GuestUsage, type TeamMember } from "@/lib/services/projectTeam";
+import { createProjectTeamApi, placesFull, placesLine, REMOVE_CONFIRM, TEAM_ROLES, TEAM_ROLE_HINTS, type GuestUsage, type TeamMember } from "@/lib/services/projectTeam";
 
 /** Two quiet lines; a small orange dot marks a kind whose places are all used (never red). */
 export function PlacesMeter({ usage }: { usage: GuestUsage }) {
@@ -28,6 +29,7 @@ export function ProjectTeamLive({ projectId }: { projectId: string | number }) {
   const [person, setPerson] = useState("");
   const [role, setRole] = useState<string>("Supervisor");
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
   const refresh = useCallback(() => {
     const api = createProjectTeamApi(liveClient());
     const session = readLiveSession();
@@ -49,7 +51,8 @@ export function ProjectTeamLive({ projectId }: { projectId: string | number }) {
   function openAdd() { setAdding(true); if (!people) createProjectTeamApi(liveClient()).companyPeople().then(setPeople, () => setPeople([])); }
   async function add(event: FormEvent) {
     event.preventDefault();
-    if (!person || busy) return;
+    if (busy) return;
+    if (!person) { setTried(true); return; }
     setBusy(true);
     try { await createProjectTeamApi(liveClient()).add(projectId, person, role); toast.success("Added to this project"); setAdding(false); setPerson(""); }
     catch (cause) { fail(cause, "Not added"); }
@@ -59,12 +62,19 @@ export function ProjectTeamLive({ projectId }: { projectId: string | number }) {
   return <Panel title="Project Team" bodyClassName="space-y-3" {...(staff ? { action: <Button size="sm" variant="ghost" onClick={openAdd}>Add person</Button> } : {})}>
     <span id="project-team" />
     {staff && usage && <PlacesMeter usage={usage} />}
-    {adding && <form onSubmit={add} className="space-y-2 rounded-md border border-border p-3">
-      <Select value={person} onValueChange={setPerson}><SelectTrigger aria-label="Person"><SelectValue placeholder={people ? available.length ? "Choose a person" : "Everyone is already on this project" : "Loading people…"} /></SelectTrigger><SelectContent>{available.map(candidate => <SelectItem key={candidate.userId} value={candidate.userId}>{candidate.name}</SelectItem>)}</SelectContent></Select>
-      <Select value={role} onValueChange={setRole}><SelectTrigger aria-label="Project role"><SelectValue /></SelectTrigger><SelectContent>{TEAM_ROLES.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select>
-      <div className="flex gap-2"><Button type="submit" size="sm" disabled={!person || busy}>{busy ? "Adding…" : "Add to project"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
-    </form>}
-    {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : !team ? <p role="status" className="text-sm text-muted-foreground">Loading team…</p> : !team.length ? <p className="text-sm text-muted-foreground">Nobody has been added to this project yet.</p> : team.map(member => <div key={member.userId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+    <FormSheet open={adding} locked={busy} onClose={() => { setAdding(false); setTried(false); }} title="Add someone to this project" helper="Pick a person from your company and what they do on this job." onSubmit={add}
+      footer={<FormActions onCancel={() => { setAdding(false); setTried(false); }} busy={busy} busyLabel="Adding…" label="Add to project" />}>
+      {usage && <div className="rounded-xl border border-border bg-surface p-3"><PlacesMeter usage={usage} /><p className="pt-2 text-xs text-muted-foreground">Clients and trades use a guest place. Your own staff do not.</p></div>}
+      <Section title="The essentials">
+        <Field label="Person" required hint="Choose who joins this project." detail="Only people already in your company are listed. Invite new people from Users." error={tried && !person ? 'Choose who to add.' : null}>
+          {!people ? <div aria-busy="true" aria-label="Loading people" className="space-y-2"><Skeleton className="h-12 w-full rounded-xl" /><Skeleton className="h-12 w-full rounded-xl" /></div>
+            : !available.length ? <p className="text-sm text-muted-foreground">Everyone in your company is already on this project. Invite new people from Users.</p>
+            : <PersonPicker label="Person" value={available.find(candidate => candidate.userId === person)?.name ?? ''} none={null} addLabel={null} search="Search your company" entries={available.map(candidate => ({ name: candidate.name, sub: candidate.role || candidate.email }))} onChange={name => setPerson(available.find(candidate => candidate.name === name)?.userId ?? '')} />}
+        </Field>
+        <Field label="Project role" hint="Choose what they do on this project."><ChoiceCards label="Project role" value={role} columns="grid-cols-1 sm:grid-cols-2" options={TEAM_ROLES.map(item => ({ value: item, label: item, hint: TEAM_ROLE_HINTS[item], tone: item === 'Client' || item === 'Trade Contractor' ? 'warn' as const : 'info' as const }))} onChange={setRole} /></Field>
+      </Section>
+    </FormSheet>
+    {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : !team ? <div role="status" aria-label="Loading team" className="space-y-3">{[0, 1, 2].map(row => <div key={row} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3"><Skeleton className="h-8 w-8 rounded-full" /><span className="space-y-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-20" /></span></div>)}</div> : !team.length ? <p className="text-sm text-muted-foreground">Nobody has been added to this project yet.</p> : team.map(member => <div key={member.userId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
       <Avatar initials={initials(member.name)} />
       <span className="min-w-0"><span className="block truncate text-sm font-medium text-foreground">{member.name}</span><span className="block truncate text-xs text-muted-foreground">{member.role}</span></span>
       {staff && member.guest && <Button size="sm" variant="ghost" className="text-xs" aria-label={`Remove ${member.name} from project`} onClick={() => setRemoving(member)}>Remove from project</Button>}

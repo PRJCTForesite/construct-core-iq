@@ -262,10 +262,11 @@ export function RecordEditor() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!draft) return;
     if (Object.keys(issues).length) {
       setTried(true);
       // Take the person to the first thing that needs fixing instead of failing quietly.
-      requestAnimationFrame(() => { const first = formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.closest<HTMLElement>('[data-guide-field]'); first?.scrollIntoView({ block: 'center' }); first?.querySelector<HTMLElement>('input, textarea, [role="radio"], button')?.focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { const first = formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.closest<HTMLElement>('[data-guide-field]'); first?.scrollIntoView({ block: 'center' }); (first?.querySelector<HTMLElement>('input, textarea') ?? first?.querySelector<HTMLElement>('[role="radio"]'))?.focus({ preventScroll: true }); });
       return;
     }
     if (!allowed) { toast.error("Access restricted in this role preview"); return; }

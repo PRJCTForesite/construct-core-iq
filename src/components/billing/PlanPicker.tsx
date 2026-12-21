@@ -1,3 +1,4 @@
+import { CardGridSkeleton } from "@/components/app/PageSkeleton";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function PlanPicker({ billing, onManage }: { billing: Billing; onManage: 
       setError(status === 403 ? "Only an Owner or Administrator can choose a plan." : status === 503 ? "Billing is not set up on the server yet." : cause instanceof Error && cause.message ? cause.message : "The secure payment page could not be opened. Please try again.");
     }
   }
-  if (!plans) return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : <p role="status" className="text-sm text-muted-foreground">Loading plans…</p>;
+  if (!plans) return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : <CardGridSkeleton cards={3} label="Loading plans" className="grid gap-4 md:grid-cols-3" />;
   return <div className="space-y-5">
     <PlanChoices plans={plans} billing={billing} interval={interval} selected={selected} onInterval={setInterval} onSelect={setSelected} />
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

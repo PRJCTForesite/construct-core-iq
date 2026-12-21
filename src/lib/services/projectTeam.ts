@@ -22,6 +22,12 @@ export function teamFromApi(value: unknown): TeamMember[] {
   });
 }
 export const TEAM_ROLES = ['Project Manager', 'Contract Administrator', 'Site Manager', 'Supervisor', 'Engineer', 'Document Controller', 'Project Controls', 'Trade Contractor', 'Client'] as const;
+/** One plain line per role, shown on the role cards. */
+export const TEAM_ROLE_HINTS: Record<(typeof TEAM_ROLES)[number], string> = {
+  'Project Manager': 'Runs the job end to end.', 'Contract Administrator': 'Looks after contracts, variations and claims.', 'Site Manager': 'In charge on site each day.',
+  Supervisor: 'Oversees the trades and checks work.', Engineer: 'Technical design and checks.', 'Document Controller': 'Keeps drawings and files current.',
+  'Project Controls': 'Tracks programme and cost.', 'Trade Contractor': 'An outside trade. Uses a trade place.', Client: 'The person the job is for. Uses a client place.',
+};
 export const placesLine = (kind: 'Client' | 'Trade', usage: { used: number; limit: number }) => `${kind} places: ${usage.used} of ${usage.limit} used`;
 export const placesFull = (usage: { used: number; limit: number }) => usage.limit > 0 && usage.used >= usage.limit;
 export const REMOVE_CONFIRM = 'They will lose access to this project. Their past tasks, comments and documents stay in the project history.';

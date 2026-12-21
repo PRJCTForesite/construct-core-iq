@@ -1,3 +1,4 @@
+import { PanelSkeleton } from "@/components/app/PageSkeleton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/app/primitives";
@@ -35,7 +36,7 @@ export function BillingPanel() {
   const [portalError, setPortalError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const manage = () => { setOpening(true); setPortalError(null); void openBillingPortal().then(problem => { if (problem) { setPortalError(problem); setOpening(false); } }); };
-  if (loading) return <p role="status" className="text-sm text-muted-foreground">Loading billing…</p>;
+  if (loading) return <PanelSkeleton lines={5} label="Loading billing" />;
   if (!billing) return <p role="alert" className="text-sm text-destructive">{error ?? "Billing could not be loaded."}</p>;
   const subscribed = hasSubscription(billing);
   return <div className="space-y-5">
