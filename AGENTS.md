@@ -24,8 +24,8 @@
 - Keep Client Portal templates and per-project session state in PortalProvider beneath the app layout; use client-safe projections and explicit document sharing so portal widgets never read internal financial or note fields.
 - Share document layout controls and health indicators across portals; keep client detail projections free of internal notes and trade defect actions limited to readiness or inspection.
 - Derive session project progress from task weights when tasks change; task weight edits update the shared state immediately while keeping details open.
-- Records stay behind per-app mock services; only confirmed FastAPI resources (Projects, Tasks, Dashboard, sign-in steps, billing, project team) use src/lib/api, signed-in calls via liveClient, address only from VITE_API_URL — avoids guessed contracts.
-- pending_token stays in component memory and request bodies only; card details only on Stripe's pages — nothing sensitive stored in-app.
+- Records stay behind per-app mock services; only confirmed FastAPI resources (Projects, Tasks, Dashboard, sign-in steps, billing, project team) use src/lib/api via liveClient, address only from VITE_API_URL — no guessed contracts.
+- pending_token lives in memory and request bodies only; cards only on Stripe's pages — nothing sensitive stored.
 - Keep role-based simulation in permissionsService and account memberships as organisation-scoped role arrays — allows future multi-workspace integration without implying enforced security.
 - Keep homepage operational previews in isolated presentational components with explicitly labelled illustrative records; marketing changes must not mutate application state or imply live customer usage.
 - Keep stakeholder showcase content keyed by view and section in a public-only module with one atomic selection state; tab changes select distinct content without touching private records.
