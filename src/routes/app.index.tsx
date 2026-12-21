@@ -43,11 +43,11 @@ function DashboardPage() {
   const dash = useDashboardLive();
   // Live mode: every widget except Quick Actions reads the server's overview; sample figures are never shown.
   const tile = (id: WidgetId, title: string, sample: (size: WidgetSize) => ReactNode) => (size: WidgetSize) => (dash.live ? <LiveTile id={id} title={title} size={size} overview={dash.overview} onRetry={dash.retry} /> : sample(size));
-  const upcomingTitle = dash.live ? "Upcoming (next 7 days)" : "Upcoming Today";
+  const upcomingTitle = "Today’s to-do";
   const widgets: DashboardWidget[] = [
     { id: "health", group: "command", title: "Business Health Score", content: tile("health", "Business Health Score", (size) => <HealthTile size={size} />) },
     { id: "alerts", group: "command", title: "Critical Alerts", content: tile("alerts", "Critical Alerts", (size) => <AlertsTile size={size} />) },
-    ...DASHBOARD_KPIS.map((kpi) => { const id = KPI_IDS[kpi.label as keyof typeof KPI_IDS]; return { id, group: KPI_GROUP[id], title: kpi.label, size: "small" as const, content: tile(id, kpi.label, (size) => <KpiTile kpi={kpi} size={size} />) }; }),
+    ...DASHBOARD_KPIS.map((kpi) => { const id = KPI_IDS[kpi.label as keyof typeof KPI_IDS]; return { id, group: KPI_GROUP[id], title: kpi.label, ...(id !== "invoices" ? {size: "small" as const} : {}), content: tile(id, kpi.label, (size) => <KpiTile kpi={kpi} size={size} />) }; }),
     { id: "priorities", group: "schedule", title: "Today's Priorities", content: tile("priorities", "Today's Priorities", (size) => <PrioritiesTile size={size} />) },
     { id: "upcoming", group: "schedule", title: upcomingTitle, content: tile("upcoming", upcomingTitle, (size) => <UpcomingTile size={size} />) },
     { id: "projects", group: "schedule", title: "Projects Requiring Attention", size: "wide", content: tile("projects", "Projects Requiring Attention", (size) => <ProjectsTile size={size} />) },

@@ -1,6 +1,8 @@
+import { WeatherPlaceholder } from './DashboardTiles';
+import { ItemButton } from '@/components/platform/ItemActions';
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { RotateCw } from "lucide-react";
+import { RotateCw, Flag } from "lucide-react";
 
 import { MiniTile } from "@/components/app/DashboardTiles";
 import { DOT_TONE, Meter, Panel, Pill, TEXT_TONE } from "@/components/app/primitives";
@@ -116,16 +118,9 @@ function Priorities({ data, title, size, today }: TileProps & { data: Fields; to
 }
 
 function Upcoming({ data, title, size, today }: TileProps & { data: Fields; today: string }) {
-  const items = rows(data);
-  if (size === "small") {
-    const [next] = items;
-    return <MiniTile label="Next 7 days" icon="calendar" value={items.length} unit="due" sub={next ? `${text(next, "task_name", "title")} · ${formatDue(text(next, "due_date"))}` : "Nothing due"} />;
-  }
-  return (
-    <Panel title={title} action={<span className="text-muted-foreground">{items.length} due</span>} className="h-full" bodyClassName="p-0 sm:p-0">
-      {items.length ? <TaskRows items={items} large={size === "large"} today={today} /> : <Empty>Nothing due in the next 7 days.</Empty>}
-    </Panel>
-  );
+  const items = rows(data).filter(item=>text(item,'due_date').slice(0,10)<=today);
+  if(size==='small')return <Link to="/app/tasks" className="flex h-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-xs"><span>Today's to-do</span><strong className="text-lg">{items.length}</strong></Link>;
+  return <Panel title="Today's to-do" className="h-full" bodyClassName="p-0 sm:p-0">{items.length?<TaskRows items={items} large={false} today={today}/>:<Empty>Nothing due today.</Empty>}{size==='large'&&<WeatherPlaceholder/>}</Panel>;
 }
 
 function reasons(item: Fields): string[] {
@@ -135,6 +130,7 @@ function reasons(item: Fields): string[] {
 }
 
 function ProjectsAttention({ data, title, size }: TileProps & { data: Fields }) {
+  const {records}=usePlatform();
   const items = rows(data);
   if (size === "small") return <MiniTile label="Projects flagged" icon="projects" value={items.length} tone={items.length ? "warn" : undefined} sub={items.length ? text(items[0] ?? {}, "project_name") : "None need attention"} />;
   return (
@@ -144,7 +140,7 @@ function ProjectsAttention({ data, title, size }: TileProps & { data: Fields }) 
           {items.map((item, index) => (
             <li key={`${text(item, "project_id", "id")}-${index}`} className="space-y-1 px-3 py-2.5 sm:px-5 sm:py-3">
               <ProjectName item={item} className="block truncate text-sm font-medium text-foreground" />
-              <ul className="space-y-0.5">
+              <p className="text-xs text-muted-foreground">Stage: {text(item,'stage')||'not recorded'} · Next milestone: {text(item,'next_milestone')||records.filter(r=>r.kind==='Task'&&r.project===text(item,'project_name')&&!/Completed/.test(r.status)).sort((a,b)=>a.date.localeCompare(b.date))[0]?.title||'not recorded'} · Schedule variance: {text(item,'days_behind')?`${text(item,'days_behind')} days behind`:text(item,'days_ahead')?`${text(item,'days_ahead')} days ahead`:'not supplied'}</p><ul className="space-y-0.5">
                 {reasons(item).map((message) => (
                   <li key={message} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-2 text-xs text-muted-foreground">
                     <span className={cn("h-1.5 w-1.5 rounded-full", DOT_TONE.warn)} aria-hidden="true" />
@@ -191,23 +187,18 @@ function ProjectHealth({ data, title, size }: TileProps & { data: Fields }) {
   );
 }
 
+function LiveAlert({item}:{item:Fields}) {
+ const {records}=usePlatform();const taskId=item['task_id'];const projectId=item['project_id'];
+ const record=typeof taskId==='number'||typeof taskId==='string'?records.find(r=>r.id===taskRecordId(taskId)):undefined;
+ const message=text(item,'message')||'Alert';
+ if(record)return <ItemButton record={record} className="truncate text-sm font-medium">{message}</ItemButton>;
+ if(typeof projectId==='number'||typeof projectId==='string')return <Link to="/app/projects/$projectId" params={{projectId:projectRecordId(projectId)}} className="truncate text-sm font-medium hover:text-azure">{message}</Link>;
+ return <span className="truncate text-sm font-medium">{message}</span>;
+}
 function Alerts({ data, title, size }: TileProps & { data: Fields }) {
-  const items = rows(data);
-  const high = items.filter((item) => text(item, "severity").toLowerCase() === "high").length;
-  if (size === "small") return <MiniTile label={title} value={items.length} tone={high ? "bad" : items.length ? "warn" : undefined} sub={items.length ? `${high} high · ${items.length - high} medium` : NOTHING_OVERDUE} />;
-  return (
-    <Panel title={title} action={<span className="text-muted-foreground">{items.length} open</span>} className="h-full" bodyClassName="space-y-2.5">
-      {items.length ? items.map((item, index) => {
-        const severe = text(item, "severity").toLowerCase() === "high";
-        return (
-          <div key={`${text(item, "message")}-${index}`} data-severity={severe ? "high" : "medium"} className={cn("rounded-lg border-l-2 bg-surface p-3", severe ? "border-destructive" : "border-construction")}>
-            <p className="text-sm font-medium text-foreground">{text(item, "message") || "Alert"}</p>
-            {text(item, "project_name") && <p className="mt-1 text-xs text-muted-foreground"><ProjectName item={item} /></p>}
-          </div>
-        );
-      }) : <p className="text-sm text-muted-foreground">{NOTHING_OVERDUE}</p>}
-    </Panel>
-  );
+ const items=rows(data);const high=items.filter(item=>text(item,'severity').toLowerCase()==='high').length;
+ if(size==='small')return <MiniTile label={title} value={items.length} tone={high?'bad':undefined} sub={`${high} high priority`}/>;
+ return <Panel title={title} className="h-full" action={<span>{items.length} open</span>} bodyClassName="p-0 sm:p-0"><ul className="divide-y divide-border">{items.map((item,index)=><li key={index} data-severity={text(item,'severity').toLowerCase()} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2"><Flag className="size-4 text-construction"/><LiveAlert item={item}/><span className="text-xs text-muted-foreground">{text(item,'age')||'Age not supplied'}</span></li>)}</ul>{!items.length&&<Empty>{NOTHING_OVERDUE}</Empty>}</Panel>;
 }
 
 /** One live widget: loading, error with retry, "Coming soon", or the real figures. */

@@ -5,7 +5,7 @@ export type Placement = { id: WidgetId; cols: number; rows: number };
 const HEIGHT: Record<WidgetSize, number> = { small: 1, medium: 2, large: 3 };
 
 /** Packs widgets into rows of `columns`; every tile in a row takes the row's height and the last one fills leftover columns, so rows end level with no dead space. */
-export function packRows(items: { id: WidgetId; size: WidgetSize }[], columns: number): Placement[] {
+export function packRows(items: { id: WidgetId; size: WidgetSize }[], columns: number, halfUnits = false): Placement[] {
   const out: Placement[] = [];
   let row: Placement[] = [], used = 0;
   const flush = () => {
@@ -16,9 +16,11 @@ export function packRows(items: { id: WidgetId; size: WidgetSize }[], columns: n
     out.push(...row); row = []; used = 0;
   };
   for (const item of items) {
+    const compact = halfUnits && item.size==='small' && ['upcoming','defects-count'].includes(item.id);
+    if (halfUnits && row.length && (row[0]!.rows === 1) !== compact) flush();
     const cols = Math.min(columns, item.size === 'small' ? 1 : item.size === 'medium' ? 2 : columns);
     if (used + cols > columns) flush();
-    row.push({ id: item.id, cols, rows: HEIGHT[item.size] }); used += cols;
+    row.push({ id: item.id, cols, rows: halfUnits ? (item.size==='small'&&['upcoming','defects-count'].includes(item.id)?1:HEIGHT[item.size]*2) : HEIGHT[item.size] }); used += cols;
   }
   flush();
   return out;
@@ -30,13 +32,13 @@ export type DashboardPreset = { id: string; name: string; description: string; g
 export const DASHBOARD_PRESETS: DashboardPreset[] = [
   { id: 'overview', name: 'Business overview', description: 'Health score first, then the pillars that feed it.', groups: [
     { id: 'command', title: 'Business health', accent: 'navy', tier: 'apex', widgets: [['health', 'medium'], ['alerts', 'medium']] },
-    { id: 'financial', title: 'Financials', accent: 'good', tier: 'pillar', widgets: [['invoices', 'small'], ['cashflow-count', 'small'], ['cashflow', 'medium']] },
+    { id: 'financial', title: 'Financials', accent: 'good', tier: 'pillar', widgets: [['invoices', 'medium'], ['cashflow-count', 'small'], ['cashflow', 'medium']] },
     { id: 'schedule', title: 'Schedule & communication', accent: 'azure', tier: 'pillar', widgets: [['projects-count', 'small'], ['priorities', 'medium'], ['upcoming', 'small'], ['projects', 'large']] },
     { id: 'quality', title: 'Quality & defects', accent: 'orange', tier: 'pillar', widgets: [['defects-count', 'medium'], ['project-health', 'medium']] },
     { id: 'tools', title: 'Insights & actions', accent: 'slate', tier: 'support', widgets: [['insights', 'medium'], ['quick-actions', 'medium']] },
   ] },
   { id: 'financial', name: 'Financial focus', description: 'Cash position and money at risk up front.', groups: [
-    { id: 'cash', title: 'Cash position', accent: 'good', tier: 'apex', widgets: [['cashflow-count', 'small'], ['invoices', 'small'], ['cashflow', 'medium']] },
+    { id: 'cash', title: 'Cash position', accent: 'good', tier: 'apex', widgets: [['cashflow-count', 'small'], ['invoices', 'medium'], ['cashflow', 'medium']] },
     { id: 'risk', title: 'Money at risk', accent: 'orange', tier: 'pillar', widgets: [['alerts', 'medium'], ['priorities', 'medium'], ['projects', 'large']] },
     { id: 'health', title: 'Business health', accent: 'navy', tier: 'support', widgets: [['health', 'medium'], ['project-health', 'medium']] },
   ] },
@@ -46,7 +48,7 @@ export const DASHBOARD_PRESETS: DashboardPreset[] = [
     { id: 'quality', title: 'Quality & alerts', accent: 'orange', tier: 'pillar', widgets: [['defects-count', 'medium'], ['alerts', 'medium']] },
   ] },
   { id: 'compact', name: 'At a glance', description: 'One screen of headline figures.', groups: [
-    { id: 'glance', title: 'At a glance', accent: 'navy', tier: 'apex', widgets: [['health', 'small'], ['invoices', 'small'], ['projects-count', 'small'], ['cashflow-count', 'small'], ['alerts', 'medium'], ['priorities', 'medium']] },
+    { id: 'glance', title: 'At a glance', accent: 'navy', tier: 'apex', widgets: [['health', 'small'], ['invoices', 'medium'], ['projects-count', 'small'], ['cashflow-count', 'small'], ['alerts', 'medium'], ['priorities', 'medium']] },
   ] },
 ];
 

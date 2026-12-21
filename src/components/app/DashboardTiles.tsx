@@ -1,3 +1,7 @@
+import { ItemButton } from '@/components/platform/ItemActions';
+import { isTaskDone, SAMPLE_DAY } from '@/lib/screen-rules';
+import { formatAuDate } from '@/lib/form-kit';
+import type { PlatformRecord } from '@/content/platform';
 import { projectValueHidden } from "@/content/platform";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -119,35 +123,30 @@ export function HealthTile({ size }: { size: WidgetSize }) {
 
 /* ------------------------------ Critical alerts ------------------------------ */
 export function AlertsTile({ size }: { size: WidgetSize }) {
-  const critical = CRITICAL_ALERTS.filter((alert) => alert.tone === "bad").length;
-  if (size === "small") {
-    return (
-      <MiniTile label="Critical alerts" value={CRITICAL_ALERTS.length} tone="bad" sub={`${critical} critical · ${CRITICAL_ALERTS.length - critical} watch`}>
-        <p className="mt-auto truncate pt-1 text-[0.6875rem] font-medium text-foreground">{CRITICAL_ALERTS[0]?.title.split(" — ")[0]}</p>
-      </MiniTile>
-    );
-  }
-  const large = size === "large";
-  return (
-    <Panel title="Critical Alerts" subtitle={large ? `${critical} critical · ${CRITICAL_ALERTS.length - critical} need attention` : undefined} action="View all" bodyClassName="space-y-2.5">
-      {CRITICAL_ALERTS.map((alert) => (
-        <div key={alert.title} className={cn("rounded-lg border-l-2 bg-surface p-3", alert.tone === "bad" ? "border-destructive" : "border-construction", large && "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3")}>
-          <div className="min-w-0">
-            {large && <Pill tone={alert.tone} className="mb-1">{alert.tone === "bad" ? "Critical" : "Warning"}</Pill>}
-            <p className="text-sm font-medium text-foreground">{alert.title}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{alert.meta}</p>
-          </div>
-          {large && <Button size="sm" variant="outline">Review</Button>}
-        </div>
-      ))}
-    </Panel>
-  );
+ const {records}=usePlatform();
+ const items=records.filter(r=>r.kind==='Task'&&!isTaskDone(r)&&r.date<SAMPLE_DAY||r.kind==='Defect'&&r.status!=='Closed'&&r.category==='Critical'||r.kind==='Variation'&&r.category==='Invoice'&&r.status!=='Paid'||r.kind==='Project'&&/Risk|Delayed/.test(r.status));
+ if(size==='small')return <MiniTile label="Critical alerts" value={items.length} tone="bad" sub="items need attention"/>;
+ return <Panel title="Critical Alerts" action={<span>{items.length} open</span>} bodyClassName="p-0 sm:p-0"><ul className="divide-y divide-border">{items.map(r=><li key={r.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2"><Flag className="size-4 text-construction"/><ItemButton record={r} className="truncate text-sm font-medium"/><span className="text-xs text-muted-foreground">Age not recorded</span></li>)}</ul>{!items.length&&<p className="p-4 text-sm text-muted-foreground">Nothing needs attention.</p>}</Panel>;
 }
 
 /* --------------------------------- KPI tiles --------------------------------- */
 type Kpi = (typeof DASHBOARD_KPIS)[number];
 export function KpiTile({ kpi, size }: { kpi: Kpi; size: WidgetSize }) {
+  const {records}=usePlatform();
   const tone = "tone" in kpi ? kpi.tone : undefined;
+  if(kpi.label==='Open Defects') {
+   const defects=records.filter(r=>r.kind==='Defect'&&r.status!=='Closed').sort((a,b)=>a.date.localeCompare(b.date));
+   if(size==='small')return <Link to="/app/defects" className="flex h-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-xs"><span>Open defects</span><strong className="text-lg">{defects.length}</strong></Link>;
+   return <Panel title="Quality defects" action={<Link to="/app/defects">View all</Link>}><p className="mb-2 text-xs text-muted-foreground">Oldest due dates first · reported dates not recorded</p><ul className="divide-y divide-border">{defects.map(r=><li key={r.id} className="py-2"><ItemButton record={r} className="block text-sm font-medium"/><p className="text-xs text-muted-foreground">{r.project} · Due {formatAuDate(r.date)}</p></li>)}</ul></Panel>;
+  }
+  if(kpi.label==='Outstanding Invoices') {
+   const invoices=records.filter(r=>r.kind==='Variation'&&r.category==='Invoice'&&r.status!=='Paid');
+   return <Panel title="Outstanding invoices" action={<Link to="/app/financials">View all</Link>}><p className="mb-3 text-2xl font-semibold">{compactCurrency(invoices.reduce((sum,r)=>sum+r.amount,0))}</p><ul className="divide-y divide-border">{invoices.map(r=><li key={r.id} className="flex justify-between gap-3 py-2 text-sm"><ItemButton record={r}/><span>{compactCurrency(r.amount)}</span></li>)}</ul></Panel>;
+  }
+  if(kpi.label==='Active Projects') {
+   const projects=records.filter(r=>r.kind==='Project'&&!/Completed|Closed|Archived/.test(r.status));
+   return <Panel title="Active projects" action={<Link to="/app/projects">View all</Link>}><ul className="divide-y divide-border">{projects.map(r=><li key={r.id} className="py-2"><ItemButton record={r} className="block text-sm font-medium"/><p className="text-xs text-muted-foreground">{r.status} · {r.notes||'Next milestone not recorded'}</p></li>)}</ul></Panel>;
+  }
   if (size === "small") return <MiniTile label={kpi.label} icon={kpi.icon} value={compactFigure(kpi.value)} tone={tone} sub={kpi.brief} />;
   if (size === "medium") return <StatTile {...kpi} />;
   const parts = kpi.meta.split(" · ");
@@ -167,57 +166,18 @@ export function KpiTile({ kpi, size }: { kpi: Kpi; size: WidgetSize }) {
 }
 
 /* ----------------------------- Today's priorities ----------------------------- */
-export function PrioritiesTile({ size }: { size: WidgetSize }) {
-  const critical = TODAYS_PRIORITIES.filter((item) => item.tone === "bad").length;
-  if (size === "small") {
-    return (
-      <MiniTile label="Today's priorities" value={TODAYS_PRIORITIES.length} sub={`${critical} urgent`}>
-        <p className="mt-auto truncate pt-1 text-[0.6875rem] font-medium text-foreground">{TODAYS_PRIORITIES[0]?.title.split(" — ")[0]}</p>
-      </MiniTile>
-    );
-  }
-  const large = size === "large";
-  return (
-    <Panel title="Today's Priorities" subtitle={large ? `${critical} urgent · ${TODAYS_PRIORITIES.length - critical} scheduled or for review` : undefined} action={<span className="text-muted-foreground">{TODAYS_PRIORITIES.length} actions</span>} bodyClassName="p-0 sm:p-0">
-      <ul className="divide-y divide-border">
-        {TODAYS_PRIORITIES.map((item) => (
-          <li key={item.title} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3.5">
-            <span className={cn("h-9 w-1 shrink-0 rounded-full", DOT_TONE[item.tone])} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className={cn("block text-sm font-medium text-foreground", !large && "truncate")}>{item.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{item.meta}</span>
-            </span>
-            {large ? <Button size="sm" variant="outline" className="shrink-0">{item.action}</Button> : <button className="shrink-0 text-xs font-semibold text-azure">{item.action}</button>}
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
+export function PrioritiesTile({size}:{size:WidgetSize}) {
+ const {records}=usePlatform();const tasks=records.filter(r=>r.kind==='Task'&&!isTaskDone(r));
+ if(size==='small')return <MiniTile label="Today's priorities" value={tasks.length} sub="open tasks"/>;
+ return <Panel title="Today's Priorities" bodyClassName="p-0 sm:p-0"><ul className="divide-y divide-border">{tasks.map(r=><li key={r.id} className="px-4 py-2"><ItemButton record={r} className="block text-sm font-medium"/><p className="text-xs text-muted-foreground">{r.project} · {r.status} · Due {formatAuDate(r.date)}</p></li>)}</ul></Panel>;
 }
 
 /* ------------------------------- Upcoming today ------------------------------- */
-export function UpcomingTile({ size }: { size: WidgetSize }) {
-  const [next] = UPCOMING_TODAY;
-  if (size === "small") {
-    return <MiniTile label="Next up" icon="calendar" value={next?.time ?? "—"} sub={next?.title.split(" — ")[0]}><p className="mt-auto pt-1 text-[0.6875rem] text-muted-foreground">+{UPCOMING_TODAY.length - 1} more today</p></MiniTile>;
-  }
-  const large = size === "large";
-  return (
-    <Panel title="Upcoming Today" subtitle={large ? `${UPCOMING_TODAY.length} events · ${UPCOMING_TODAY[0]?.time} to ${UPCOMING_TODAY.at(-1)?.time}` : undefined} bodyClassName={large ? "@container" : "space-y-3"}>
-      <div className={cn(large ? "grid gap-3 @min-[34rem]:grid-cols-2" : "space-y-3")}>
-        {UPCOMING_TODAY.map((item) => (
-          <div key={item.title} className={cn("grid grid-cols-[auto_minmax(0,1fr)] gap-3", large && "rounded-lg border border-border bg-surface p-3")}>
-            <span className={cn("mt-1.5 h-2 w-2 rounded-full", item.active ? "bg-azure ring-4 ring-azure/15" : "bg-border")} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">{item.time}{large && item.active && <Pill tone="info">Next</Pill>}</span>
-              <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
-              <span className={cn("block truncate text-xs text-muted-foreground", !large && "widget-detail")}>{item.meta}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </Panel>
-  );
+export function WeatherPlaceholder(){return <div className="border-t border-border bg-surface px-4 py-3"><p className="text-sm font-semibold">Today's weather</p><p className="text-xs text-muted-foreground">Forecast placeholder · no weather service connected</p></div>;}
+export function UpcomingTile({size}:{size:WidgetSize}) {
+ const {records}=usePlatform();const tasks=records.filter(r=>r.kind==='Task'&&!isTaskDone(r)&&r.date<=SAMPLE_DAY);
+ if(size==='small')return <Link to="/app/tasks" className="flex h-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-xs"><span>Today's to-do</span><strong className="text-lg">{tasks.length}</strong></Link>;
+ return <Panel title="Today's to-do" bodyClassName="p-0 sm:p-0"><ul className="divide-y divide-border">{tasks.map(r=><li key={r.id} className="px-4 py-2"><ItemButton record={r} className="block text-sm font-medium"/><p className="text-xs text-muted-foreground">{r.project} · Due {formatAuDate(r.date)}</p></li>)}</ul>{!tasks.length&&<p className="p-4 text-sm text-muted-foreground">Nothing due today.</p>}{size==='large'&&<WeatherPlaceholder/>}</Panel>;
 }
 
 /* ------------------------- Projects requiring attention ------------------------- */
@@ -227,7 +187,7 @@ function useProjectRows(): ProjectTileRow[] {
   const { records } = usePlatform();
   return records.filter((record) => record.kind === "Project").map((record) => {
     const sample = PROJECT_ROWS.find((row) => row.id === record.id);
-    return { id: record.id, name: record.title, status: record.status, progress: record.progress, budget: sample?.budget ?? (projectValueHidden(record) ? "Not shared" : compactCurrency(record.amount)), milestone: record.notes || record.address || "—", flag: sample?.flag };
+    return { id: record.id, name: record.title, status: record.status, progress: record.progress, budget: sample?.budget ?? (projectValueHidden(record) ? "Not shared" : compactCurrency(record.amount)), milestone: sample?.milestone || record.notes || "Next milestone not recorded", flag: sample?.flag };
   });
 }
 
@@ -245,7 +205,7 @@ function ProjectList({ rows }: { rows: ProjectTileRow[] }) {
             <Meter value={row.progress} className="min-w-0 flex-1" />
             <span className="shrink-0 tabular-nums text-xs text-muted-foreground">{row.progress}% · {row.budget}</span>
           </div>
-          <p className="widget-detail truncate text-xs text-muted-foreground">{row.milestone}{row.flag ? ` · ${row.flag.label}` : ""}</p>
+          <p className="widget-detail truncate text-xs text-muted-foreground">{row.status} · {row.milestone} · Days ahead/behind not recorded{row.flag ? ` · ${row.flag.label}` : ""}</p>
         </li>
       ))}
     </ul>
@@ -264,9 +224,9 @@ export function ProjectsTile({ size }: { size: WidgetSize }) {
       </MiniTile>
     );
   }
-  if (size === "medium") return <Panel title="Projects Requiring Attention" action="Columns" bodyClassName="p-0 sm:p-0"><ProjectList rows={rows} /></Panel>;
+  if (size === "medium") return <Panel title="Projects Requiring Attention" action={<Link to="/app/projects">View all</Link>} bodyClassName="p-0 sm:p-0"><ProjectList rows={rows} /></Panel>;
   return (
-    <Panel title="Projects Requiring Attention" subtitle={`${tally("On Track")} on track · ${tally("At Risk")} at risk · ${tally("Delayed")} delayed`} action="Columns" bodyClassName="p-0 sm:p-0">
+    <Panel title="Projects Requiring Attention" subtitle={`${tally("On Track")} on track · ${tally("At Risk")} at risk · ${tally("Delayed")} delayed`} action={<Link to="/app/projects">View all</Link>} bodyClassName="p-0 sm:p-0">
       <div className="@container">
         <div className="@min-[46rem]:hidden"><ProjectList rows={rows} /></div>
         <table className="hidden w-full text-sm @min-[46rem]:table">
@@ -335,13 +295,14 @@ const ACTION_HELP: Record<string, string> = {
 };
 
 export function QuickActionsTile({ size }: { size: WidgetSize }) {
+  const store=usePlatform();const create=(label:string)=>store.create(label==='New Task'?'Task':label==='Add Invoice'?'Variation':label==='Invite Trade'?'Trade':'Event');
   if (size === "small") {
     return (
       <div className="h-full rounded-xl border border-border bg-card p-2.5 shadow-panel">
         <p className="mb-1.5 truncate text-[0.6875rem] font-medium text-muted-foreground">Quick add</p>
         <div className="grid grid-cols-2 gap-1.5">
           {QUICK_ACTIONS.map((action) => (
-            <button key={action.label} aria-label={action.label} title={action.label} className="grid h-9 place-items-center rounded-lg border border-border bg-surface text-azure transition-colors hover:border-azure/40">
+            <button onClick={()=>create(action.label)} key={action.label} aria-label={action.label} title={action.label} className="grid h-9 place-items-center rounded-lg border border-border bg-surface text-azure transition-colors hover:border-azure/40">
               <AppIcon name={action.icon} className="h-4 w-4" />
             </button>
           ))}
@@ -355,7 +316,7 @@ export function QuickActionsTile({ size }: { size: WidgetSize }) {
       {large ? (
         <div className="grid grid-cols-2 gap-2 @min-[40rem]:grid-cols-4 sm:gap-3">
           {QUICK_ACTIONS.map((action) => (
-            <button key={action.label} className="flex min-w-0 flex-col items-start gap-1 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-azure/40">
+            <button onClick={()=>create(action.label)} key={action.label} className="flex min-w-0 flex-col items-start gap-1 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-azure/40">
               <AppIcon name={action.icon} className="h-4 w-4 text-azure" />
               <span className="text-sm font-medium text-foreground">{action.label}</span>
               <span className="text-xs text-muted-foreground">{ACTION_HELP[action.label]}</span>
@@ -364,7 +325,7 @@ export function QuickActionsTile({ size }: { size: WidgetSize }) {
         </div>
       ) : (
         QUICK_ACTIONS.map((action) => (
-          <button key={action.label} className="flex min-w-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-surface px-1 py-2.5 text-center text-[0.6875rem] font-medium text-secondary-foreground transition-colors hover:border-azure/40 hover:text-foreground sm:gap-2 sm:px-3 sm:py-4 sm:text-xs">
+          <button onClick={()=>create(action.label)} key={action.label} className="flex min-w-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-surface px-1 py-2.5 text-center text-[0.6875rem] font-medium text-secondary-foreground transition-colors hover:border-azure/40 hover:text-foreground sm:gap-2 sm:px-3 sm:py-4 sm:text-xs">
             <AppIcon name={action.icon} className="h-4 w-4 text-azure" />
             <span className="w-full truncate">{action.label}</span>
           </button>

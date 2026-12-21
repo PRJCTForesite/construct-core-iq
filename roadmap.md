@@ -190,3 +190,11 @@
 - [x] Shared create-form kit and rebuilt forms: project, task, defect, document, invitation, project team, and the other record forms
 - [ ] Not yet moved to the new form style: Client Portal and Trade Portal pop-ups, Create your company (single field page)
 - [ ] Try the live forms (project team, document upload, invitation) against the hosted server
+
+# Clickable items and screen fixes (Prompt 11)
+- [x] Compact dashboard alert rows, project context, to-do/weather placeholder and quality/invoice widgets
+- [x] Workspace completed section and native contact actions; clickable project records and risks
+- [x] Project-grouped defects with summary filters; client links and trade profiles/dashboard
+- [x] Correct orange highlights and readable text; retain Deep Teal theme
+- [x] Desktop/mobile checks, stand-in live replies and all 309 tests
+- [ ] Website LinkedIn/Facebook/Instagram links — waiting for the user's exact profile URLs

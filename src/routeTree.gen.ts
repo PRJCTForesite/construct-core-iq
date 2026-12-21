@@ -54,6 +54,8 @@ import { Route as AppAiInsightsIndexRouteImport } from './routes/app.ai-insights
 import { Route as AppAiInsightsProjectIdRouteImport } from './routes/app.ai-insights.$projectId'
 import { Route as AppProjectsIndexRouteImport } from './routes/app.projects.index'
 import { Route as AppProjectsProjectIdRouteImport } from './routes/app.projects.$projectId'
+import { Route as AppTradesTradeIdRouteImport } from './routes/app.trades_.$tradeId'
+import { Route as AppVariationsRecordIdRouteImport } from './routes/app.variations.$recordId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -281,6 +283,16 @@ const AppProjectsProjectIdRoute = AppProjectsProjectIdRouteImport.update({
   path: '/projects/$projectId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTradesTradeIdRoute = AppTradesTradeIdRouteImport.update({
+  id: '/trades_/$tradeId',
+  path: '/trades/$tradeId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVariationsRecordIdRoute = AppVariationsRecordIdRouteImport.update({
+  id: '/variations/$recordId',
+  path: '/variations/$recordId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -325,6 +337,8 @@ export interface FileRoutesByFullPath {
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
   '/app/projects/$projectId': typeof AppProjectsProjectIdRoute
+  '/app/trades/$tradeId': typeof AppTradesTradeIdRoute
+  '/app/variations/$recordId': typeof AppVariationsRecordIdRoute
   '/app/administration/': typeof AppAdministrationIndexRoute
   '/app/ai-insights/': typeof AppAiInsightsIndexRoute
   '/app/projects/': typeof AppProjectsIndexRoute
@@ -368,6 +382,8 @@ export interface FileRoutesByTo {
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
   '/app/projects/$projectId': typeof AppProjectsProjectIdRoute
+  '/app/trades/$tradeId': typeof AppTradesTradeIdRoute
+  '/app/variations/$recordId': typeof AppVariationsRecordIdRoute
   '/app/administration': typeof AppAdministrationIndexRoute
   '/app/ai-insights': typeof AppAiInsightsIndexRoute
   '/app/projects': typeof AppProjectsIndexRoute
@@ -416,6 +432,8 @@ export interface FileRoutesById {
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
   '/app/projects/$projectId': typeof AppProjectsProjectIdRoute
+  '/app/trades_/$tradeId': typeof AppTradesTradeIdRoute
+  '/app/variations/$recordId': typeof AppVariationsRecordIdRoute
   '/app/administration/': typeof AppAdministrationIndexRoute
   '/app/ai-insights/': typeof AppAiInsightsIndexRoute
   '/app/projects/': typeof AppProjectsIndexRoute
@@ -465,6 +483,8 @@ export interface FileRouteTypes {
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
     | '/app/projects/$projectId'
+    | '/app/trades/$tradeId'
+    | '/app/variations/$recordId'
     | '/app/administration/'
     | '/app/ai-insights/'
     | '/app/projects/'
@@ -508,6 +528,8 @@ export interface FileRouteTypes {
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
     | '/app/projects/$projectId'
+    | '/app/trades/$tradeId'
+    | '/app/variations/$recordId'
     | '/app/administration'
     | '/app/ai-insights'
     | '/app/projects'
@@ -555,6 +577,8 @@ export interface FileRouteTypes {
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
     | '/app/projects/$projectId'
+    | '/app/trades_/$tradeId'
+    | '/app/variations/$recordId'
     | '/app/administration/'
     | '/app/ai-insights/'
     | '/app/projects/'
@@ -896,6 +920,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProjectsProjectIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/trades_/$tradeId': {
+      id: '/app/trades_/$tradeId'
+      path: '/trades/$tradeId'
+      fullPath: '/app/trades/$tradeId'
+      preLoaderRoute: typeof AppTradesTradeIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/variations/$recordId': {
+      id: '/app/variations/$recordId'
+      path: '/variations/$recordId'
+      fullPath: '/app/variations/$recordId'
+      preLoaderRoute: typeof AppVariationsRecordIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -946,6 +984,8 @@ interface AppRouteChildren {
   AppWorkspaceRoute: typeof AppWorkspaceRoute
   AppIndexRoute: typeof AppIndexRoute
   AppProjectsProjectIdRoute: typeof AppProjectsProjectIdRoute
+  AppTradesTradeIdRoute: typeof AppTradesTradeIdRoute
+  AppVariationsRecordIdRoute: typeof AppVariationsRecordIdRoute
   AppProjectsIndexRoute: typeof AppProjectsIndexRoute
 }
 
@@ -969,6 +1009,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppWorkspaceRoute: AppWorkspaceRoute,
   AppIndexRoute: AppIndexRoute,
   AppProjectsProjectIdRoute: AppProjectsProjectIdRoute,
+  AppTradesTradeIdRoute: AppTradesTradeIdRoute,
+  AppVariationsRecordIdRoute: AppVariationsRecordIdRoute,
   AppProjectsIndexRoute: AppProjectsIndexRoute,
 }
 

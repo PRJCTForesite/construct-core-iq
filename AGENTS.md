@@ -16,7 +16,7 @@
 - Keep software plans and optional service prices in one public pricing module shared by marketing and subscription previews; previews must never activate billing or change permissions.
 - Keep the combined Users centre backed by the shared app-level UsersProvider with stable context identity; profiles, access panels and audit history must read the same session edits without implying real enforcement.
 - Keep Administration under the existing app layout and redirect the legacy permissions URL to Users; this preserves bookmarks without duplicating people management.
-- Keep expansion sample records in the shared platform content module and session edits in PlatformProvider; this lets prototype modules share changes without implying durable storage or enforced access.
+- Keep samples in platform content and session edits in PlatformProvider. Shared ItemActions opens real record destinations; screen-rules derives display filters without new API contracts.
 - Keep the platform context identity in a non-component module; hot updates must not disconnect mounted providers from shared controls.
 - Use project-ID page URLs for assistant conversations and browser-only history isolated by that ID; this preserves project-specific history while keeping the prototype independent of a live AI service.
 - Keep unified access screens beneath the /login layout with scoped theme tokens; informational experience selections never mutate demo permissions and existing app URLs remain unchanged.
@@ -35,7 +35,7 @@
 - Keep beta application validation and contact constants in a browser-safe shared module; submission must report success only after the chosen delivery service accepts it, preventing silently lost leads.
 - Guide completion and sample-mode dashboard layout stay in account-scoped browser preferences; live sessions save layout to /me/dashboard (browser copy as fallback) and read /dashboard/overview, never samples.
 - Dashboard drag uses full-widget dnd-kit surfaces (mouse, delayed touch, keyboard); only the active tile moves until drop, and content is inert — avoids mixed-size scaling and accidental actions.
-- Pack dashboard widgets on a fixed row unit (small 1, medium 2, large 3) with dense placement; persist size and tone with account layouts; each size has a purpose-built view, not a crop.
+- Pack dashboard widgets in half-row units; compact small to-do/quality tiles stay separate from taller rows. Persist sizes and colours with layouts; views never crop.
 - Anchor walkthroughs to rendered page actions and inputs with account-scoped shown steps; key tips and replays by pathname to prevent cross-tab reuse; mount form tips inside their dialog.
 - Consume each help request once and key form guides by record identity; standalone selectors get their own help wrapper so conditional fields cannot replay or overlap prompts.
 - Page walkthroughs persist completion only on Skip or Done; navigation cancels and interrupted pages restart at step one; collect targets on route mount, not a fixed delay; field guides track shown per field.

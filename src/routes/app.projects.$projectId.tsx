@@ -1,3 +1,8 @@
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { ContactActions, ItemButton } from '@/components/platform/ItemActions';
+import { useLiveIdentity } from '@/components/access/OrganisationSwitcher';
+import { canSignOff } from '@/content/workflow';
+import { awaitsSignOff } from '@/lib/screen-rules';
 import { useState } from "react";
 import { ProjectTab } from "@/components/platform/ProjectExpansion";
 import { usePlatform } from "@/components/platform/PlatformProvider";
@@ -45,6 +50,7 @@ const formatDay = (value: string) => {
 function ProjectDetailPage() {
   const { projectId } = Route.useParams();
   const store = usePlatform();
+  const liveMode=useLiveIdentity()!==null;
   const [tab,setTab] = useState("Overview");
   const live = store.records.find(r=>r.kind==="Project" && r.id===projectId);
   const row = PROJECT_ROWS.find((item) => item.id === projectId);
@@ -60,6 +66,8 @@ function ProjectDetailPage() {
     contract: projectValueHidden(live) ? 'Project value not shared' : `${money(live.amount)} project value`,
   } : base;
 
+  const activity=store.records.filter(r=>r.kind!=='Project'&&r.project===project.name&&(liveMode?r.kind==='Task':true));
+  if(liveMode&&!live)return <p className="py-8 text-muted-foreground">{store.liveData.status==='connecting'?'Loading project…':'Project not found.'}</p>;
   return (
     <div className="space-y-6">
       <Link to="/app/projects" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -97,8 +105,8 @@ function ProjectDetailPage() {
         </nav>
       </div>
 
-      {remote && tab === "Overview" && <p role="note" className="rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-muted-foreground">Name, status, progress, address, dates and value come from your Foresite database. Health, budget and activity panels below still show sample figures.</p>}
-      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : <>
+
+      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : liveMode ? <div className="grid gap-4 lg:grid-cols-2"><Panel title="Completion"><Ring value={project.completion} label={`${project.completion}%`} sub="complete"/><p className="mt-4 text-sm text-muted-foreground">Progress supplied by your Foresite server.</p></Panel>{remote&&<ProjectTeamLive projectId={remote.id}/>}<Panel title="Activity"><ul className="divide-y divide-border">{activity.map(r=><li key={r.id} className="py-3"><ItemButton record={r}/><p className="text-xs text-muted-foreground">{r.status} · {r.person}</p></li>)}</ul>{!activity.length&&<p className="text-sm text-muted-foreground">No task activity recorded.</p>}</Panel><Panel title="Project insights"><p className="text-sm text-muted-foreground">Health, budget, photos and insights are not connected yet.</p></Panel></div> : <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
         <Panel title="Completion">
           <div className="flex flex-col items-center gap-5">
@@ -130,7 +138,7 @@ function ProjectDetailPage() {
             <p className="text-sm leading-relaxed text-secondary-foreground">{project.aiSummary}</p>
           </Panel>
 
-          <Panel title="Project Programme" action="Full Gantt">
+          <Panel title="Project Programme" action={<Button size="sm" variant="ghost" onClick={()=>setTab("Programme")}>Full programme</Button>}>
             <div className="space-y-3">
               {project.programme.map((phase) => (
                 <div key={phase.phase} className="grid grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)] items-center gap-3">
@@ -159,7 +167,7 @@ function ProjectDetailPage() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Recent Photos" action="Upload" subtitle={project.photos.last}>
+        <Panel title="Recent Photos" action={<Button size="sm" variant="ghost" onClick={()=>setTab("Photos")}>Open photos</Button>} subtitle={project.photos.last}>
           <div className="grid grid-cols-3 gap-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="grid aspect-square place-items-center rounded-lg bg-surface">
@@ -196,7 +204,7 @@ function ProjectDetailPage() {
             {project.actions.map((item) => (
               <li key={item.title}>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                  <div className="text-sm font-medium text-foreground">{activity.find(r=>item.title.includes('Variation')?r.kind==='Variation':item.title.includes('Framing')?r.kind==='Task':false)?<ItemButton record={activity.find(r=>item.title.includes('Variation')?r.kind==='Variation':r.kind==='Task')!}>{item.title}</ItemButton>:item.title}</div>
                   <Pill tone={item.tone}>{item.tag}</Pill>
                 </div>
                 <p className="text-xs text-muted-foreground">{item.meta}</p>
@@ -207,16 +215,8 @@ function ProjectDetailPage() {
 
         <div className="space-y-4">
           <Panel title="Activity" bodyClassName="space-y-4">
-            {project.activity.map((item) => (
-              <div key={item.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT_TONE[item.tone]}`} aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">{item.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{item.meta}</span>
-                  <span className="block text-[0.6875rem] text-muted-foreground">{item.when}</span>
-                </span>
-              </div>
-            ))}
+            {activity.map(item=><div key={item.id} className="space-y-1"><ItemButton record={item} className="block text-sm font-medium"/><p className="text-xs text-muted-foreground">{item.kind} · {item.person} · {item.date}</p></div>)}
+            {!activity.length&&<p className="text-sm text-muted-foreground">No recorded activity yet.</p>}
           </Panel>
 
           {remote ? <ProjectTeamLive projectId={remote.id} /> : <Panel title="Project Team" bodyClassName="space-y-3">
@@ -224,7 +224,7 @@ function ProjectDetailPage() {
               <div key={member.name} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 <Avatar initials={member.initials} />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">{member.name}</span>
+                  <ContactActions name={member.name} email={store.records.find(r=>r.person===member.name||r.title===member.name)?.email??''} phone={store.records.find(r=>r.person===member.name||r.title===member.name)?.phone??''} {...(store.records.find(r=>r.kind==='Trade'&&(r.person===member.name||r.title===member.name))?{profile:<DropdownMenuItem asChild><Link to="/app/trades/$tradeId" params={{tradeId:store.records.find(r=>r.kind==='Trade'&&(r.person===member.name||r.title===member.name))!.id}}>View profile</Link></DropdownMenuItem>}: {})}/>
                   <span className="block truncate text-xs text-muted-foreground">{member.role}</span>
                 </span>
                 {"badge" in member && member.badge ? <Pill tone="info">{member.badge}</Pill> : null}

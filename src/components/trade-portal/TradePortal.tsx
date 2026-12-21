@@ -1,3 +1,4 @@
+import { useLiveIdentity } from '@/components/access/OrganisationSwitcher';
 import { Button } from '@/components/ui/button';
 import { Openable, HealthBadge, DocumentBrowser, ReadDetail } from '@/components/app/WorkflowControls';
 import { DefectPhoto } from '@/components/app/DefectPhoto';
@@ -29,7 +30,7 @@ function Btn({ children, onClick, variant = "outline", className, disabled }: { 
         "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
         variant === "primary" && "bg-azure text-primary-foreground hover:bg-azure/90",
         variant === "outline" && "border border-border bg-card text-foreground hover:bg-muted",
-        variant === "warn" && "bg-construction text-primary-foreground hover:bg-construction/90",
+        variant === "warn" && "border border-construction/40 bg-construction/10 text-construction hover:bg-construction/15",
         className,
       )}
     >
@@ -59,7 +60,9 @@ export function TradePortal() {
   const [tasks, setTasks] = useState<TradeTask[]>(TRADE_TASKS);
   const [defects, setDefects] = useState<TradeDefect[]>(TRADE_DEFECTS);
   const urgent = urgentActions(tasks, defects);
+  const live=useLiveIdentity()!==null;
 
+  if(live)return <div className="space-y-4"><PageHeading title="Trade workspace" meta="Your builder's shared work"/><p className="rounded-xl border border-border bg-card p-5 text-muted-foreground">The trade workspace is not connected yet. Open Tasks or Documents from the main menu to view the records shared with you.</p></div>;
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <PageHeading
@@ -97,6 +100,8 @@ function Dashboard({ urgent, tasks, setTasks, defects, setDefects, go }: {
   urgent: ReturnType<typeof urgentActions>; tasks: TradeTask[]; setTasks: (t: TradeTask[]) => void;
   defects: TradeDefect[]; setDefects: (d: TradeDefect[]) => void; go: (t: Tab) => void;
 }) {
+  const [taskDetail,setTaskDetail]=useState<TradeTask|null>(null);
+  const [defectDetail,setDefectDetail]=useState<TradeDefect|null>(null);
   const [feed, setFeed] = useState<(typeof PROJECT_FEED)[number]|null>(null);
   const [window, setWindow] = useState<7 | 14 | 30>(14);
   const [photos, setPhotos] = useState([
@@ -106,7 +111,7 @@ function Dashboard({ urgent, tasks, setTasks, defects, setDefects, go }: {
   ]);
   const reviewDocs = 2;
   return (
-    <div className="grid gap-5"><ReadDetail title={feed?.type??null} onClose={()=>setFeed(null)}><p className="text-sm">{feed?.project} · {feed?.who}</p><p>{feed?.text}</p></ReadDetail>
+    <div className="grid gap-5"><ReadDetail title={taskDetail?.title??null} onClose={()=>setTaskDetail(null)}><p>{taskDetail?.project} · {taskDetail?.employer}</p><p>{taskDetail?.status} · Due {taskDetail?fmt(taskDetail.due):''}</p></ReadDetail><ReadDetail title={defectDetail?.title??null} onClose={()=>setDefectDetail(null)}><p>{defectDetail?.project} · {defectDetail?.location}</p><p>{defectDetail?.status}</p><p>{defectDetail?.notes.join(' · ')}</p></ReadDetail><ReadDetail title={feed?.type??null} onClose={()=>setFeed(null)}><p className="text-sm">{feed?.project} · {feed?.who}</p><p>{feed?.text}</p></ReadDetail>
       <section aria-label="Urgent actions" className="rounded-xl border border-construction/40 bg-construction/5 p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-[0.9375rem] font-semibold text-foreground">Urgent Actions</h2>
@@ -126,11 +131,9 @@ function Dashboard({ urgent, tasks, setTasks, defects, setDefects, go }: {
         </div>
       </section>
 
-      <Panel title="Assigned Tasks" subtitle="Across every builder you work for">
-        <TasksBoard tasks={tasks} setTasks={setTasks} compact />
-      </Panel>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Today's tasks" action={<button type="button" onClick={()=>go('Tasks')}>View all</button>}><ul className="divide-y divide-border">{tasks.filter(t=>t.due===TRADE_TODAY&&t.status!=='Completed').map(t=><li key={t.id} className="py-3"><button type="button" onClick={()=>setTaskDetail(t)} className="text-left text-sm font-medium hover:text-azure">{t.title}</button><p className="text-xs text-muted-foreground">{t.project} · {t.status}</p></li>)}</ul></Panel>
         <Panel title="Defects Requiring Action" action={<button type="button" onClick={() => go("Defects")}>View all</button>}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(["Open", "In Progress", "Awaiting Inspection", "Awaiting Review"] as const).map((s) => (
@@ -143,13 +146,14 @@ function Dashboard({ urgent, tasks, setTasks, defects, setDefects, go }: {
           <ul className="mt-3 divide-y divide-border">
             {defects.filter((d) => d.status === "Open" || d.status === "In Progress").map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                <span className="min-w-0 truncate">{d.title}{d.rejected && <span className="ml-2 text-xs text-destructive">Rejected</span>}</span>
+                <button type="button" onClick={()=>setDefectDetail(d)} className="min-w-0 truncate text-left hover:text-azure">{d.title}{d.rejected && <span className="ml-2 text-xs text-destructive">Rejected</span>}</button>
                 <Btn onClick={() => { setDefects(defects.map((x) => (x.id === d.id ? markDefectComplete(x) : x))); toast.success("Marked ready — builder notified"); }}>Mark ready</Btn>
               </li>
             ))}
           </ul>
         </Panel>
 
+      </div><div className="grid gap-5 lg:grid-cols-2">
         <Panel
           title="Upcoming Works"
           action={

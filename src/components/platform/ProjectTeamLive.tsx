@@ -1,3 +1,4 @@
+import { ContactActions } from './ItemActions';
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar, Panel } from "@/components/app/primitives";
@@ -76,7 +77,7 @@ export function ProjectTeamLive({ projectId }: { projectId: string | number }) {
     </FormSheet>
     {error ? <p role="alert" className="text-sm text-muted-foreground">{error}</p> : !team ? <div role="status" aria-label="Loading team" className="space-y-3">{[0, 1, 2].map(row => <div key={row} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3"><Skeleton className="h-8 w-8 rounded-full" /><span className="space-y-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-20" /></span></div>)}</div> : !team.length ? <p className="text-sm text-muted-foreground">Nobody has been added to this project yet.</p> : team.map(member => <div key={member.userId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
       <Avatar initials={initials(member.name)} />
-      <span className="min-w-0"><span className="block truncate text-sm font-medium text-foreground">{member.name}</span><span className="block truncate text-xs text-muted-foreground">{member.role}</span></span>
+      <span className="min-w-0"><ContactActions name={member.name} email={member.email}/><span className="block truncate text-xs text-muted-foreground">{member.role}</span></span>
       {staff && member.guest && <Button size="sm" variant="ghost" className="text-xs" aria-label={`Remove ${member.name} from project`} onClick={() => setRemoving(member)}>Remove from project</Button>}
     </div>)}
     <AlertDialog open={removing !== null} onOpenChange={open => { if (!open) setRemoving(null); }}><AlertDialogContent>

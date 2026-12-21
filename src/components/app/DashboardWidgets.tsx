@@ -31,8 +31,8 @@ function SortableWidget({ widget, editing, options, onOptions, onHide, wide, nar
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id, disabled: !editing });
   const size = options.size ?? (widget.size === 'wide' ? 'large' : widget.size === 'small' ? 'small' : 'medium');
   // Spans come from packRows so each row fills edge to edge and ends level (2 columns narrow, 4 wide).
-  // A small tile stretched to a taller row shows its medium view instead of empty space.
-  const shown: WidgetSize = size === 'small' && (wide?.rows ?? 1) > 1 ? 'medium' : size;
+  // Keep the requested view; compact tiles use half-row units.
+  const shown: WidgetSize = size;
   const spans = { '--c2': narrow?.cols ?? 2, '--r2': narrow?.rows ?? 2, '--c4': wide?.cols ?? 2, '--r4': wide?.rows ?? 2 } as CSSProperties;
   if (!ready) return <div style={spans} data-testid="widget-skeleton" aria-hidden="true" className="dash-tile relative min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4"><Skeleton className="h-3 w-1/3" /><Skeleton className="mt-3 h-6 w-1/2" /><Skeleton className="mt-3 h-3 w-3/4" /></div>;
   return <div ref={setNodeRef} style={{ ...spans, animationDelay: `${Math.min(order, 12) * 55}ms`, transform: CSS.Translate.toString(transform), transition }} data-widget={widget.id} data-size={size} data-colour={options.colour ?? 'default'} className={cn('dash-tile tile-reveal relative min-w-0', isDragging && 'z-30')}>
@@ -152,9 +152,9 @@ export function DashboardWidgets({ widgets, sections = [], account }: { widgets:
   }
   const grid = (items: DashboardWidget[]) => {
     const sized = items.map(w => ({ id: w.id, size: sizeOf(w) }));
-    const wide = packRows(sized, 4), narrow = packRows(sized, 2);
+    const wide = packRows(sized, 4, true), narrow = packRows(sized, 2, true);
     return <SortableContext items={items.map(widget => widget.id)} strategy={() => null}>
-      <div className="dash-grid grid auto-rows-[6.5rem] md:auto-rows-[8rem] grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">{items.map((widget, index) => <SortableWidget key={widget.id} ready={ready} order={index} widget={widget} editing={editing} wide={wide.find(p => p.id === widget.id)} narrow={narrow.find(p => p.id === widget.id)} groups={groups} groupId={groupOf(widget.id)} onMove={group => moveTo(widget.id, group)} options={layout.options?.[widget.id] ?? {}} onOptions={options => setLayout(current => ({...current,options:{...current.options,[widget.id]:options}}))} onHide={() => setLayout(current => ({ ...current, hidden: [...current.hidden, widget.id] }))} />)}</div>
+      <div className="dash-grid grid auto-rows-[calc((6.5rem_-_0.75rem)/2)] md:auto-rows-[calc((8rem_-_1rem)/2)] grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">{items.map((widget, index) => <SortableWidget key={widget.id} ready={ready} order={index} widget={widget} editing={editing} wide={wide.find(p => p.id === widget.id)} narrow={narrow.find(p => p.id === widget.id)} groups={groups} groupId={groupOf(widget.id)} onMove={group => moveTo(widget.id, group)} options={layout.options?.[widget.id] ?? {}} onOptions={options => setLayout(current => ({...current,options:{...current.options,[widget.id]:options}}))} onHide={() => setLayout(current => ({ ...current, hidden: [...current.hidden, widget.id] }))} />)}</div>
     </SortableContext>;
   };
   function save() {

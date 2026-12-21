@@ -51,6 +51,7 @@
   --color-azure-foreground: var(--azure-foreground);
   --color-construction: var(--construction);
   --color-construction-foreground: var(--construction-foreground);
+  --color-construction-text: var(--construction-text);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -102,8 +103,9 @@
   /* #0F8B8D lagoon */
   --azure: oklch(0.579 0.096 196.7);
   --azure-foreground: oklch(0.99 0.002 247.9);
-  /* #F97316 construction orange */
-  --construction: oklch(0.705 0.187 47.6);
+  /* #F97315 construction orange: small highlights only */
+  --construction: #F97315;
+  --construction-text: #C2410C;
   --construction-foreground: oklch(0.265 0.037 212.6);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
@@ -158,7 +160,8 @@
   --accent-foreground: oklch(0.984 0.003 247.858);
   --azure: oklch(0.712 0.112 197.9);
   --azure-foreground: oklch(0.191 0.024 205.3);
-  --construction: oklch(0.73 0.18 47.6);
+  --construction: #F97315;
+  --construction-text: #F97315;
   --construction-foreground: oklch(0.191 0.024 205.3);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
@@ -305,7 +308,7 @@
 .widget-colour-navy { --widget-background: var(--sidebar); --widget-ink: var(--sidebar-foreground); --widget-muted: var(--sidebar-foreground); }
 .widget-colour-slate { --widget-background: var(--secondary-foreground); --widget-ink: var(--background); --widget-muted: var(--background); }
 .widget-colour-azure { --widget-background: var(--azure); --widget-ink: var(--azure-foreground); --widget-muted: var(--azure-foreground); }
-.widget-colour-orange { --widget-background: var(--construction); --widget-ink: var(--construction-foreground); --widget-muted: var(--construction-foreground); }
+.widget-colour-orange { --widget-background: color-mix(in srgb, var(--construction) 8%, var(--card)); --widget-ink: var(--foreground); --widget-muted: var(--muted-foreground); }
 .widget-content { border-radius: inherit; background: var(--widget-background); }
 .widget-preset:not(.widget-colour-default) .widget-content {
   --card: var(--widget-background);
@@ -503,3 +506,6 @@ html:has(#live-demo[data-demo-active="true"]) { scroll-snap-type: y mandatory; }
 /* A newly created item is outlined for a moment on its main page. */
 @keyframes record-new-pulse { 0%, 60% { box-shadow: 0 0 0 3px var(--azure), 0 0 0 8px color-mix(in oklch, var(--azure) 25%, transparent); } 100% { box-shadow: 0 0 0 3px transparent, 0 0 0 8px transparent; } }
 .record-new, .record-new > section { animation: record-new-pulse 2.6s ease-out; border-radius: 0.75rem; }
+
+/* Orange ink is distinct from small orange highlights, keeping white surfaces readable. */
+.text-construction { color: var(--construction-text); }
