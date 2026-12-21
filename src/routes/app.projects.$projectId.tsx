@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PROJECT_DETAIL, PROJECT_ROWS } from "@/content/app";
 import { money, projectValueHidden } from "@/content/platform";
+import { ProjectTeamLive } from "@/components/platform/ProjectTeamLive";
 
 export const Route = createFileRoute("/app/projects/$projectId")({
   staticData: { sitemap: false },
@@ -217,7 +218,7 @@ function ProjectDetailPage() {
             ))}
           </Panel>
 
-          <Panel title="Project Team" bodyClassName="space-y-3">
+          {remote ? <ProjectTeamLive projectId={remote.id} /> : <Panel title="Project Team" bodyClassName="space-y-3">
             {project.team.map((member) => (
               <div key={member.name} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 <Avatar initials={member.initials} />
@@ -228,7 +229,7 @@ function ProjectDetailPage() {
                 {"badge" in member && member.badge ? <Pill tone="info">{member.badge}</Pill> : null}
               </div>
             ))}
-          </Panel>
+          </Panel>}
         </div>
       </div>
       </>}

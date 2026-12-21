@@ -33,6 +33,8 @@ function readErrorDetail(detail: unknown): ApiErrorDetail | null {
 }
 
 export const apiErrorDetail = (error: unknown): ApiErrorDetail | null => error instanceof ApiError ? readErrorDetail(error.detail) : null;
+/** The raw structured `detail` object of an API error (extra fields such as retry_after_seconds), or null. */
+export const apiErrorRecord = (error: unknown): Record<string, unknown> | null => error instanceof ApiError && error.detail && typeof error.detail === 'object' && !Array.isArray(error.detail) ? error.detail as Record<string, unknown> : null;
 export const isApiErrorCode = (error: unknown, status: number, code: string): boolean => error instanceof ApiError && error.status === status && apiErrorDetail(error)?.code === code;
 
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';

@@ -1,12 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { liveAuthAvailable } from "@/lib/services/liveAuth";
 import logo from "@/assets/foresite-logo-transparent.png";
 import logoDark from "@/assets/foresite-logo-transparent-dark.png";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
 export function AccessLayout({ children }: { children: ReactNode }) {
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(liveAuthAvailable()), []);
   return <div className="access-theme min-h-screen bg-surface text-foreground">
     <header className="rounded-b-2xl border-b border-border bg-background lg:rounded-none">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
@@ -15,6 +18,6 @@ export function AccessLayout({ children }: { children: ReactNode }) {
       </div>
     </header>
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">{children}</main>
-    <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-muted-foreground sm:px-8"><span>Foresite · Combined Construction Systems</span><span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Beta preview · No live authentication or billing</span></footer>
+    <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-muted-foreground sm:px-8"><span>Foresite · Combined Construction Systems</span><span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> {live ? "Secure sign-in · Card details are handled by Stripe" : "Beta preview · No live authentication or billing"}</span></footer>
   </div>;
 }

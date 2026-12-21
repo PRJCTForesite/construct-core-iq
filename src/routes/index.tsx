@@ -201,7 +201,7 @@ function HomePage() {
 
       {/* Pricing */}
       <Section tone="surface">
-        <SectionHeading eyebrow="Software subscriptions" title="Simple Pricing For Growing Construction Businesses." description="Only pay for internal users. Unlimited clients, trades and external users are included in every plan." />
+        <SectionHeading eyebrow="Software subscriptions" title="Simple Pricing For Growing Construction Businesses." description="Only pay for your own staff. Clients and trades join free, with places included on every project." />
         <div className="mt-10"><PlanCards compact /></div>
         <p className="mt-6 text-sm text-secondary-foreground">Implementation and construction advisory services are optional and priced separately from software.</p>
         <div className="mt-6"><Button asChild variant="outline"><Link to="/pricing">Explore Pricing &amp; Advisory Services <ArrowRight className="size-4" /></Link></Button></div>

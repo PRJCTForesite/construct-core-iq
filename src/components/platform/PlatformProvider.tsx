@@ -5,8 +5,9 @@ import { PlatformContext as Context, type LiveDataState } from './platform-conte
 import { makeRecord, type PlatformRecord, type RecordKind } from '@/content/platform';
 import { createMockRecordService } from '@/lib/services/mockRecordService';
 import { createLiveRecordService, isLiveKind, LIVE_KINDS } from '@/lib/services/liveRecordService';
-import { ApiError, createApiClient, isApiErrorCode } from '@/lib/api/apiClient';
-import { activeMembership, hasNoOrganisation, isOrganisationError, isOutsideRole, isSessionExpired, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
+import { ApiError, isApiErrorCode } from '@/lib/api/apiClient';
+import { createLiveClient, isNoticeError } from '@/lib/services/liveClient';
+import { activeMembership, hasNoOrganisation, isOrganisationError, isOutsideRole, isSessionExpired, ORGANISATION_CHANGE_EVENT, readLiveSession } from '@/lib/services/liveAuth';
 import { API_URL, liveDataEnabled, readLivePreference, writeLivePreference } from '@/lib/api/config';
 import { authService } from '@/lib/services/authService';
 import { canUseModule } from '@/lib/services/permissionsService';
@@ -39,7 +40,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   // False until the chosen organisation's projects and tasks have arrived at least once.
   const loaded = useRef(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const live = useMemo(() => (API_URL ? createLiveRecordService(createApiClient({ baseUrl: API_URL, getAccessToken: liveAccessToken, getOrganisationId: liveOrganisationId })) : null), []);
+  const live = useMemo(() => (API_URL ? createLiveRecordService(createLiveClient()) : null), []);
 
   const refreshLive = useCallback(async (quiet = false) => {
     if (!live) return;
@@ -89,6 +90,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const handleLiveError = (error: unknown) => { if (sendToSignIn(error)) return; if (isOrganisationError(error)) sendToChooser(); };
   const showInlineSaveError = (error: unknown, record: PlatformRecord) => {
     if (!(error instanceof ApiError)) return false;
+    // Subscription and guest-place replies open their own card (LiveNotices), so no error toast follows.
+    if (isNoticeError(error)) return true;
     if (!isApiErrorCode(error, 402, 'upgrade_required') && !isApiErrorCode(error, 409, 'company_people_limit')) return false;
     edit(record);
     setSaveError(error);
@@ -138,7 +141,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     if (record && managed(record) && record.remote && live) {
       live.remove(record)
         .then(() => toast.success(`${record.kind} deleted from your Foresite database`))
-        .catch(error => { handleLiveError(error); toast.error(`${record.kind} not deleted: ${errorText(error)}`); })
+        .catch(error => { handleLiveError(error); if (!isNoticeError(error)) toast.error(`${record.kind} not deleted: ${errorText(error)}`); })
         .finally(() => { void refreshLive(true); });
     }
   };

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePlatform } from '@/components/platform/PlatformProvider';
-import { ApiError, createApiClient } from '@/lib/api/apiClient';
+import { ApiError } from '@/lib/api/apiClient';
+import { liveClient } from '@/lib/services/liveClient';
 import { API_URL } from '@/lib/api/config';
 import { createDashboardApi, type ApiDashboardOverview } from '@/lib/api/foresiteApi';
 import { authService } from '@/lib/services/authService';
-import { activeMembership, activeOrganisationId, isOrganisationError, liveAccessToken, liveOrganisationId, ORGANISATION_CHANGE_EVENT, readLiveSession, type LiveSession } from '@/lib/services/liveAuth';
+import { activeMembership, activeOrganisationId, isOrganisationError, ORGANISATION_CHANGE_EVENT, readLiveSession, type LiveSession } from '@/lib/services/liveAuth';
 
 export type OverviewState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: ApiDashboardOverview };
 
@@ -27,7 +28,7 @@ export function useDashboardLive() {
     window.addEventListener(ORGANISATION_CHANGE_EVENT, read);
     return () => window.removeEventListener(ORGANISATION_CHANGE_EVENT, read);
   }, []);
-  const api = useMemo(() => (API_URL ? createDashboardApi(createApiClient({ baseUrl: API_URL, getAccessToken: liveAccessToken, getOrganisationId: liveOrganisationId })) : null), []);
+  const api = useMemo(() => (API_URL ? createDashboardApi(liveClient()) : null), []);
   const live = Boolean(api && session) && liveData.status !== 'off' && liveData.status !== 'unconfigured';
   const organisationId = session ? activeOrganisationId(session) : null;
   const membership = session ? activeMembership(session) : null;

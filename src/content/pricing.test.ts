@@ -15,7 +15,19 @@ test('Enterprise is $10,000 annually for 10 users; additional users $90 monthly'
   const tier = PRICING_TIERS.find(t => t.id === 'enterprise');
   assert.equal(tier?.price, 10000); assert.equal(tier?.unit, 'per year'); assert.equal(tier?.includedUsers, 10); assert.equal(tier?.additionalUserPrice, 90);
 });
-for (const id of ['starter', 'professional', 'enterprise']) test(`${id} includes unlimited external users`, () => assert.equal(PRICING_TIERS.find(t => t.id === id)?.unlimitedExternalUsers, true));
+test('Guest places per project: Starter 2 clients and 5 trades, Professional 5 and 30, Enterprise 15 and 50', () => assert.deepEqual(PRICING_TIERS.map(t => t.guestPlaces), [{ clients: 2, trades: 5 }, { clients: 5, trades: 30 }, { clients: 15, trades: 50 }]));
+test('No plan claims unlimited clients, trades or external users', () => {
+  const copy = JSON.stringify([PRICING_TIERS, PRICING_COMPARISON, PRICING_FAQ]).toLowerCase();
+  for (const claim of ['unlimited client', 'unlimited trade', 'unlimited external', 'unlimitedexternalusers']) assert.ok(!copy.includes(claim), claim);
+});
+test('Comparison lists client and trade places per project', () => {
+  assert.deepEqual(PRICING_COMPARISON.find(r => r.feature === 'Client Portal'), { feature: 'Client Portal', starter: 'Up to 2 clients per project', professional: 'Up to 5 clients per project', enterprise: 'Up to 15 clients per project' });
+  assert.deepEqual(PRICING_COMPARISON.find(r => r.feature === 'Trade Portal'), { feature: 'Trade Portal', starter: 'Up to 5 trades per project', professional: 'Up to 30 trades per project', enterprise: 'Up to 50 trades per project' });
+});
+test('FAQ explains free client and trade places and that only staff are paid users', () => {
+  const answer = PRICING_FAQ.find(f => f.question === 'Do clients and trades cost extra?')?.answer ?? '';
+  assert.ok(answer.includes('Starter 2 clients and 5 trades, Professional 5 and 30, Enterprise 15 and 50')); assert.ok(answer.endsWith('Only your own staff count as paid users.'));
+});
 const expected = [
   ['Project Review', 750, 1500], ['Delivery Review', 1500, 3500], ['Project Risk Assessment', 1000, 2500], ['Project Health Review', 1250, 3000],
   ['Construction Programme Review', 750, 2000], ['Delay Analysis', 1500, 5000], ['EOT Assessment', 1250, 3500], ['Notice Management', 350, 900],

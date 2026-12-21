@@ -7,6 +7,8 @@ import type { WidgetId, WidgetSize } from "@/lib/workspace-preferences";
 import { LiveTile } from "@/components/app/DashboardLiveTiles";
 import { handleDashboardAuthError, useDashboardLive } from "@/components/app/useDashboardLive";
 import { useMemo, type ReactNode } from "react";
+import { ParticipantNudge } from "@/components/billing/ParticipantNudge";
+import { usePlatform } from "@/components/platform/PlatformProvider";
 
 export const Route = createFileRoute("/app/")({
   staticData: { sitemap: false },
@@ -55,9 +57,10 @@ function DashboardPage() {
     { id: "project-health", group: "quality", title: "Project health breakdown", size: "wide", content: tile("project-health", "Project health breakdown", (size) => <ProjectHealthTile size={size} />) },
   ];
   const today = dash.live ? new Date().toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : TODAY_LABEL;
+  const { outsideCompany } = usePlatform();
   const heading = dash.live ? `Good morning${dash.firstName ? `, ${dash.firstName}` : ""}.` : `Good morning, ${DEMO_USER.firstName}.`;
   const account = useMemo(() => (dash.api ? { api: dash.api, organisationId: dash.organisationId, role: dash.role, onError: handleDashboardAuthError } : undefined), [dash.api, dash.organisationId, dash.role]);
   // Pillar scores are sample figures, so they are left off in live mode.
   const sections = dash.live ? SECTIONS.map(({ score: _score, ...section }) => section) : SECTIONS;
-  return <div className="space-y-6"><PageHeading title={heading} meta={`${today} · ${dash.live ? dash.organisationName ?? "Your organisation" : "Sample workspace"}`} /><DashboardWidgets widgets={widgets} sections={sections} {...(account ? { account } : {})} /></div>;
+  return <div className="space-y-6"><ParticipantNudge outside={dash.live && outsideCompany} /><PageHeading title={heading} meta={`${today} · ${dash.live ? dash.organisationName ?? "Your organisation" : "Sample workspace"}`} /><DashboardWidgets widgets={widgets} sections={sections} {...(account ? { account } : {})} /></div>;
 }

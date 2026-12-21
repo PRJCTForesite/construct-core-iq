@@ -42,7 +42,7 @@ function WorkspacesPage() {
   if (!checked) return null;
   if (session) return (
     <>
-      {hasNoOrganisation(session) ? <CreateCompanyPrompt onCreated={() => void navigate({ to: "/app" })} /> : <LiveOrganisationChooser onChosen={() => void navigate({ to: "/app" })} />}
+      {hasNoOrganisation(session) ? <CreateCompanyPrompt onCreated={() => void navigate({ to: "/billing" })} /> : <LiveOrganisationChooser onChosen={() => void navigate({ to: "/app" })} />}
       <div className="mt-8 text-center"><Button variant="ghost" onClick={() => { endDemoSession(); void navigate({ to: "/login" }); }}>Sign out</Button></div>
     </>
   );

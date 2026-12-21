@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Apple, ArrowRight, Building2, Check, Eye, Grid2X2, HardHat, KeyRound, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,10 @@ import { ACCESS_VIEWS, validateDemoLogin } from "@/content/access";
 import { accessService } from "@/lib/services/accessService";
 import { TeamQuickAccess, useEnterTeamWorkspace, useTeamAccess } from "@/components/access/TeamAccess";
 import { inPreview } from "@/lib/preview-host";
+import { SignInSteps } from "@/components/access/SignInSteps";
+import { useAfterSignIn } from "@/components/access/LiveSignUp";
+import { authService } from "@/lib/services/authService";
+import { liveBeginSignIn, type StepReply } from "@/lib/services/liveAuth";
 
 export const Route = createFileRoute("/login/")({
   staticData: { sitemap: false },
@@ -31,7 +35,11 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   // Read after load: the server cannot know this device's live-data setting, so rendering it directly mismatches.
   const [verified, setVerified] = useState(false);
-  useEffect(() => { setVerified(accessService.mode === "verified"); }, []);
+  // Sample details are never pre-filled when signing in to a real account.
+  useEffect(() => { const live = accessService.mode === "verified"; setVerified(live); if (live) setEmail(""); }, []);
+  const [steps, setSteps] = useState<StepReply | null>(null);
+  const afterSteps = useAfterSignIn();
+  const restart = useCallback((message: string) => { setSteps(null); setError(message); }, []);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (submitting) return;
@@ -42,6 +50,14 @@ function LoginPage() {
     window.sessionStorage.removeItem("foresite.onboarding-preview");
     setSubmitting(true);
     try {
+      if (verified) {
+        // Real sign-in is a series of steps; nothing is stored until the last one answers "done".
+        authService.logout();
+        const reply = await liveBeginSignIn(email.trim(), password);
+        setPassword("");
+        setSteps(reply);
+        return;
+      }
       await accessService.signInWithPassword({ email: email.trim(), password, remember });
       setPassword("");
       await navigate({ to: "/login/workspaces" });
@@ -49,6 +65,10 @@ function LoginPage() {
       setError(cause instanceof Error ? cause.message : "Sign-in could not be completed. Please try again.");
     } finally { setSubmitting(false); }
   }
+  if (steps) return <>
+    <SignInSteps initial={steps} remember={remember} onDone={afterSteps} onRestart={restart} />
+    <div className="mt-6 text-center"><Button variant="ghost" onClick={() => setSteps(null)}>Back to sign in</Button></div>
+  </>;
   return <>
     <TeamQuickAccess />
     <div className="mb-8 text-center"><p className="text-xs font-semibold uppercase tracking-widest text-azure">One platform. One login.</p><h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Your Foresite account</h1><p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Owners, clients and trades. One account, multiple permission-based experiences.</p></div>
@@ -67,7 +87,7 @@ function LoginPage() {
       <div className="min-w-0"><form onSubmit={submit} className="space-y-4" noValidate><p className="text-xs font-medium text-muted-foreground" aria-live="polite">{selected ? `${selected} · Shared account sign-in` : "Shared account sign-in"}</p>
         <div className="space-y-2"><Label htmlFor="email">Email</Label><div className="relative"><Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input ref={emailRef} id="email" type="email" autoComplete="username" className="h-10 pl-9" value={email} onChange={e => setEmail(e.target.value)} /></div></div>
         <div className="space-y-2"><Label htmlFor="password">Password</Label><div className="relative"><Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input id="password" type="password" autoComplete="current-password" className="h-10 pl-9" value={password} onChange={e => setPassword(e.target.value)} /></div></div>
-        <div className="flex items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm"><Checkbox checked={remember} onCheckedChange={v => setRemember(v === true)} />Remember Me</label><Button type="button" variant="link" className="h-auto px-0 text-azure" onClick={() => setForgot(true)}>Forgot Password</Button></div>
+        <div className="flex items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm"><Checkbox checked={remember} onCheckedChange={v => setRemember(v === true)} />Remember Me</label>{verified ? <Button asChild variant="link" className="h-auto px-0 text-azure"><Link to="/login/forgot">Forgot password?</Link></Button> : <Button type="button" variant="link" className="h-auto px-0 text-azure" onClick={() => setForgot(true)}>Forgot Password</Button>}</div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}<Button type="submit" disabled={submitting} className="h-10 w-full bg-azure text-azure-foreground hover:bg-azure/90">{submitting ? "Signing in…" : "Sign In"} <ArrowRight /></Button>
       </form><div className="my-5 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span className="text-xs text-muted-foreground">Connected sign-in · Coming soon</span><span className="h-px flex-1 bg-border" /></div><div className="grid gap-2">{[{name:"Microsoft", icon:Grid2X2}, {name:"Google", icon:null}, {name:"Apple", icon:Apple}].map(({name,icon:Icon}) => <Button key={name} disabled variant="outline" className="h-10 w-full">{Icon ? <Icon /> : <span aria-hidden="true" className="font-semibold">G</span>}Sign in with {name}</Button>)}</div></div>
     </section>

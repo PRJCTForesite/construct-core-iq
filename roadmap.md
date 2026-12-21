@@ -173,3 +173,9 @@
 - [x] Gate the sample dashboard behind an in-view click-to-try prompt
 - [x] Keep the activated demo sticky during its scroll scene, then release into Why Foresite
 - [x] Verify passive scrolling, activation, sticky release and device previews on desktop and phone
+
+# Live sign-up, billing and guest places (K1 to K3)
+- [x] K1: sign-in steps, create account, forgot/reset password, accept invitation, account security, invitation email result
+- [x] K2: plan picker, Stripe checkout and portal, billing page, success page, banners, subscription-required card
+- [x] K3: per-project guest places copy, places meter, remove from project, guest-limit dialog, Participant Pro nudge, staff seats label
+- [x] Tests for all three parts and a browser check with stand-in server replies

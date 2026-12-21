@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DownloadRouteImport } from './routes/download'
@@ -19,6 +20,7 @@ import { Route as IndustriesRouteImport } from './routes/industries'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
@@ -39,7 +41,10 @@ import { Route as AppTradesRouteImport } from './routes/app.trades'
 import { Route as AppUsersRouteImport } from './routes/app.users'
 import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppWorkspaceRouteImport } from './routes/app.workspace'
+import { Route as BillingIndexRouteImport } from './routes/billing.index'
+import { Route as BillingSuccessRouteImport } from './routes/billing.success'
 import { Route as LoginIndexRouteImport } from './routes/login.index'
+import { Route as LoginForgotRouteImport } from './routes/login.forgot'
 import { Route as LoginRegisterRouteImport } from './routes/login.register'
 import { Route as LoginTeamRouteImport } from './routes/login.team'
 import { Route as LoginWorkspacesRouteImport } from './routes/login.workspaces'
@@ -58,6 +63,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptInviteRoute = AcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -98,6 +108,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -200,9 +215,24 @@ const AppWorkspaceRoute = AppWorkspaceRouteImport.update({
   path: '/workspace',
   getParentRoute: () => AppRoute,
 } as any)
+const BillingIndexRoute = BillingIndexRouteImport.update({
+  id: '/billing/',
+  path: '/billing/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingSuccessRoute = BillingSuccessRouteImport.update({
+  id: '/billing/success',
+  path: '/billing/success',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => LoginRoute,
+} as any)
+const LoginForgotRoute = LoginForgotRouteImport.update({
+  id: '/forgot',
+  path: '/forgot',
   getParentRoute: () => LoginRoute,
 } as any)
 const LoginRegisterRoute = LoginRegisterRouteImport.update({
@@ -255,6 +285,7 @@ const AppProjectsProjectIdRoute = AppProjectsProjectIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
   '/app': typeof AppRouteWithChildren
   '/contact': typeof ContactRoute
   '/download': typeof DownloadRoute
@@ -263,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRouteWithChildren
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/app/administration': typeof AppAdministrationRouteWithChildren
@@ -282,10 +314,13 @@ export interface FileRoutesByFullPath {
   '/app/users': typeof AppUsersRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/workspace': typeof AppWorkspaceRoute
+  '/billing/success': typeof BillingSuccessRoute
+  '/login/forgot': typeof LoginForgotRoute
   '/login/register': typeof LoginRegisterRoute
   '/login/team': typeof LoginTeamRoute
   '/login/workspaces': typeof LoginWorkspacesRoute
   '/app/': typeof AppIndexRoute
+  '/billing/': typeof BillingIndexRoute
   '/login/': typeof LoginIndexRoute
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
@@ -297,12 +332,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
   '/contact': typeof ContactRoute
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/industries': typeof IndustriesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/app/calendar': typeof AppCalendarRoute
@@ -320,10 +357,13 @@ export interface FileRoutesByTo {
   '/app/users': typeof AppUsersRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/workspace': typeof AppWorkspaceRoute
+  '/billing/success': typeof BillingSuccessRoute
+  '/login/forgot': typeof LoginForgotRoute
   '/login/register': typeof LoginRegisterRoute
   '/login/team': typeof LoginTeamRoute
   '/login/workspaces': typeof LoginWorkspacesRoute
   '/app': typeof AppIndexRoute
+  '/billing': typeof BillingIndexRoute
   '/login': typeof LoginIndexRoute
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
@@ -336,6 +376,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
   '/app': typeof AppRouteWithChildren
   '/contact': typeof ContactRoute
   '/download': typeof DownloadRoute
@@ -344,6 +385,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRouteWithChildren
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/app/administration': typeof AppAdministrationRouteWithChildren
@@ -363,10 +405,13 @@ export interface FileRoutesById {
   '/app/users': typeof AppUsersRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/workspace': typeof AppWorkspaceRoute
+  '/billing/success': typeof BillingSuccessRoute
+  '/login/forgot': typeof LoginForgotRoute
   '/login/register': typeof LoginRegisterRoute
   '/login/team': typeof LoginTeamRoute
   '/login/workspaces': typeof LoginWorkspacesRoute
   '/app/': typeof AppIndexRoute
+  '/billing/': typeof BillingIndexRoute
   '/login/': typeof LoginIndexRoute
   '/app/administration/permissions': typeof AppAdministrationPermissionsRoute
   '/app/ai-insights/$projectId': typeof AppAiInsightsProjectIdRoute
@@ -380,6 +425,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/accept-invite'
     | '/app'
     | '/contact'
     | '/download'
@@ -388,6 +434,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/terms'
     | '/app/administration'
@@ -407,10 +454,13 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/welcome'
     | '/app/workspace'
+    | '/billing/success'
+    | '/login/forgot'
     | '/login/register'
     | '/login/team'
     | '/login/workspaces'
     | '/app/'
+    | '/billing/'
     | '/login/'
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
@@ -422,12 +472,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/accept-invite'
     | '/contact'
     | '/download'
     | '/features'
     | '/industries'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/terms'
     | '/app/calendar'
@@ -445,10 +497,13 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/welcome'
     | '/app/workspace'
+    | '/billing/success'
+    | '/login/forgot'
     | '/login/register'
     | '/login/team'
     | '/login/workspaces'
     | '/app'
+    | '/billing'
     | '/login'
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
@@ -460,6 +515,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/accept-invite'
     | '/app'
     | '/contact'
     | '/download'
@@ -468,6 +524,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/terms'
     | '/app/administration'
@@ -487,10 +544,13 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/welcome'
     | '/app/workspace'
+    | '/billing/success'
+    | '/login/forgot'
     | '/login/register'
     | '/login/team'
     | '/login/workspaces'
     | '/app/'
+    | '/billing/'
     | '/login/'
     | '/app/administration/permissions'
     | '/app/ai-insights/$projectId'
@@ -503,6 +563,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AcceptInviteRoute: typeof AcceptInviteRoute
   AppRoute: typeof AppRouteWithChildren
   ContactRoute: typeof ContactRoute
   DownloadRoute: typeof DownloadRoute
@@ -511,8 +572,11 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRouteWithChildren
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  BillingSuccessRoute: typeof BillingSuccessRoute
+  BillingIndexRoute: typeof BillingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -529,6 +593,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accept-invite': {
+      id: '/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/accept-invite'
+      preLoaderRoute: typeof AcceptInviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -585,6 +656,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -727,11 +805,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceRouteImport
       parentRoute: typeof AppRoute
     }
+    '/billing/': {
+      id: '/billing/'
+      path: '/billing'
+      fullPath: '/billing/'
+      preLoaderRoute: typeof BillingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing/success': {
+      id: '/billing/success'
+      path: '/billing/success'
+      fullPath: '/billing/success'
+      preLoaderRoute: typeof BillingSuccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login/': {
       id: '/login/'
       path: '/'
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof LoginRoute
+    }
+    '/login/forgot': {
+      id: '/login/forgot'
+      path: '/forgot'
+      fullPath: '/login/forgot'
+      preLoaderRoute: typeof LoginForgotRouteImport
       parentRoute: typeof LoginRoute
     }
     '/login/register': {
@@ -876,6 +975,7 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface LoginRouteChildren {
+  LoginForgotRoute: typeof LoginForgotRoute
   LoginRegisterRoute: typeof LoginRegisterRoute
   LoginTeamRoute: typeof LoginTeamRoute
   LoginWorkspacesRoute: typeof LoginWorkspacesRoute
@@ -883,6 +983,7 @@ interface LoginRouteChildren {
 }
 
 const LoginRouteChildren: LoginRouteChildren = {
+  LoginForgotRoute: LoginForgotRoute,
   LoginRegisterRoute: LoginRegisterRoute,
   LoginTeamRoute: LoginTeamRoute,
   LoginWorkspacesRoute: LoginWorkspacesRoute,
@@ -894,6 +995,7 @@ const LoginRouteWithChildren = LoginRoute._addFileChildren(LoginRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AcceptInviteRoute: AcceptInviteRoute,
   AppRoute: AppRouteWithChildren,
   ContactRoute: ContactRoute,
   DownloadRoute: DownloadRoute,
@@ -902,8 +1004,11 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRouteWithChildren,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  BillingSuccessRoute: BillingSuccessRoute,
+  BillingIndexRoute: BillingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

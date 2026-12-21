@@ -112,11 +112,19 @@ export function isOrganisationError(error: unknown) {
 }
 
 export type LiveRegistration = { email: string; password: string; first_name?: string; last_name?: string; phone?: string };
-/** POST /auth/register. The server answers 200 with success:false (for example "Email already exists"). */
-export async function liveRegister(input: LiveRegistration, client?: ApiClient): Promise<void> {
+/** One reply in the sign-in steps. pending_token is only ever sent back in a request body, never as a Bearer token. */
+export type StepReply = {
+  success?: boolean; message?: string | null; next_step?: string | null; pending_token?: string | null; access_token?: string | null;
+  sent_to?: string | null; code_sent?: boolean | null; mfa_method?: string | null; methods?: string[] | null; phone_on_file?: string | null;
+  secret?: string | null; otpauth_uri?: string | null; recovery_codes?: string[] | null; email?: string | null;
+};
+const refusal = (reply: StepReply | undefined, fallback: string) => new Error(typeof reply?.message === 'string' && reply.message.trim() ? reply.message : fallback);
+/** POST /auth/register. Answers the first sign-in step, or success:false (for example "Email already exists"). */
+export async function liveRegister(input: LiveRegistration, client?: ApiClient): Promise<StepReply> {
   const api = client ?? createApiClient({ baseUrl: API_URL ?? '' });
-  const reply = await api.post<{ success?: boolean; message?: string }>('/auth/register', input);
-  if (reply?.success === false) throw new Error(typeof reply.message === 'string' && reply.message.trim() ? reply.message : 'The account could not be created.');
+  const reply = await api.post<StepReply>('/auth/register', input);
+  if (reply?.success === false) throw refusal(reply, 'The account could not be created.');
+  return reply ?? {};
 }
 /** POST /organisations/ makes the signed-in person its Owner; /auth/me is then re-read so the session lists it. */
 export async function liveCreateOrganisation(organisationName: string, client?: ApiClient): Promise<LiveSession> {
@@ -137,12 +145,15 @@ export function isSessionExpired(error: unknown) {
   return Boolean(error && typeof error === 'object' && (error as { status?: unknown }).status === 401 && readLiveSession());
 }
 
-export async function liveSignIn(email: string, password: string, remember: boolean, client?: ApiClient): Promise<LiveSession> {
+/** POST /auth/login: checks the password and answers the next sign-in step (or "done" with the access token). */
+export async function liveBeginSignIn(email: string, password: string, client?: ApiClient): Promise<StepReply> {
   const api = client ?? createApiClient({ baseUrl: API_URL ?? '' });
-  const login = await api.post<{ access_token?: string; success?: boolean; message?: string }>('/auth/login', { email, password });
-  if (login?.success === false) throw new Error(typeof login.message === 'string' && login.message.trim() ? login.message : 'Sign-in failed. Check your email and password.');
-  const token = login?.access_token;
-  if (!token) throw new Error(typeof login?.message === 'string' && login.message.trim() ? login.message : 'The Foresite server did not return a sign-in token.');
+  const reply = await api.post<StepReply>('/auth/login', { email, password });
+  if (reply?.success === false) throw refusal(reply, 'Sign-in failed. Check your email and password.');
+  return reply ?? {};
+}
+/** The last step: only the access token becomes the session, with /auth/me as the source of truth. */
+export async function liveFinishSignIn(token: string, remember: boolean, client?: ApiClient): Promise<LiveSession> {
   const authed = client ?? createApiClient({ baseUrl: API_URL ?? '', getAccessToken: () => token });
   const me = await authed.get<ApiMe>('/auth/me');
   if (!me || typeof me.email !== 'string') throw new Error('The Foresite server did not return your account details.');
@@ -151,4 +162,17 @@ export async function liveSignIn(email: string, password: string, remember: bool
   const session: LiveSession = chosen ? { ...base, organisationId: chosen } : base;
   if (typeof window !== 'undefined') writeLiveSession(session, remember);
   return session;
+}
+/** Where a freshly signed-in person goes: set up a company, pick one of several, or straight to the dashboard. */
+export function afterSignIn(session: LiveSession): 'create-company' | 'choose-organisation' | 'dashboard' {
+  return hasNoOrganisation(session) ? 'create-company' : needsOrganisationChoice(session) ? 'choose-organisation' : 'dashboard';
+}
+/** Owners and Administrators manage billing and plans. */
+export function isCompanyAdmin(session: LiveSession | null) { const role = session ? roleOf(activeMembership(session)?.role) : undefined; return role === 'Owner' || role === 'Administrator'; }
+
+/** Password-only sign-in. Accounts that still need verification steps are sent through the sign-in screens instead. */
+export async function liveSignIn(email: string, password: string, remember: boolean, client?: ApiClient): Promise<LiveSession> {
+  const reply = await liveBeginSignIn(email, password, client);
+  if (!reply.access_token) throw refusal(reply.next_step ? {} : reply, reply.next_step ? 'Finish the sign-in steps on the sign-in page.' : 'The Foresite server did not return a sign-in token.');
+  return liveFinishSignIn(reply.access_token, remember, client);
 }

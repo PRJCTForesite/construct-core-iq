@@ -11,6 +11,8 @@ import {
 import { usePlatform } from "@/components/platform/PlatformProvider";
 import mark from "@/assets/foresite-mark-transparent.png";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { BillingBanners } from "@/components/billing/BillingBanners";
+import { LiveNotices } from "@/components/billing/LiveNotices";
 import { AppIcon } from "./AppIcon";
 import { Avatar } from "./primitives";
 import { Button } from "@/components/ui/button";
@@ -326,6 +328,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
           searchPlaceholder={searchPlaceholder}
         />
         <main className="flex-1 px-4 py-6 lg:px-6 lg:py-8">
+          <BillingBanners enabled={Boolean(signedIn)} />
+          <LiveNotices />
           {!signedIn && <p className="mb-3 text-xs text-foreground">Prototype · Sample records · No access enforcement</p>}
           {role === "Client" && pathname !== "/app/client-portal" ? null : <div key={pathname} className="page-reveal">{children ?? <Outlet />}</div>}
         </main>
