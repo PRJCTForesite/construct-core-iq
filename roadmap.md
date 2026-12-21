@@ -179,3 +179,7 @@
 - [x] K2: plan picker, Stripe checkout and portal, billing page, success page, banners, subscription-required card
 - [x] K3: per-project guest places copy, places meter, remove from project, guest-limit dialog, Participant Pro nudge, staff seats label
 - [x] Tests for all three parts and a browser check with stand-in server replies
+
+# Document files (live mode)
+- [x] Real uploads with versions, downloads, Versions panel, locked earlier versions and the Storage card
+- [ ] Try a real upload and download against the hosted server (only checked with stand-in replies so far)

@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PROJECT_DETAIL, PROJECT_ROWS } from "@/content/app";
 import { money, projectValueHidden } from "@/content/platform";
+import { DocumentsLive } from "@/components/platform/DocumentsLive";
 import { ProjectTeamLive } from "@/components/platform/ProjectTeamLive";
 
 export const Route = createFileRoute("/app/projects/$projectId")({
@@ -97,7 +98,7 @@ function ProjectDetailPage() {
       </div>
 
       {remote && tab === "Overview" && <p role="note" className="rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-muted-foreground">Name, status, progress, address, dates and value come from your Foresite database. Health, budget and activity panels below still show sample figures.</p>}
-      {tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : <>
+      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
         <Panel title="Completion">
           <div className="flex flex-col items-center gap-5">
