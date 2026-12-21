@@ -39,7 +39,7 @@
 - Anchor walkthroughs to rendered page actions and inputs with account-scoped shown steps; key tips and replays by pathname to prevent cross-tab reuse; mount form tips inside their dialog.
 - Consume each help request once and key form guides by record identity; standalone selectors get their own help wrapper so conditional fields cannot replay or overlap prompts.
 - Page walkthroughs persist completion only on Skip or Done; navigation cancels and interrupted pages restart at step one; collect targets on route mount, not a fixed delay; field guides track shown per field.
-- Field question marks open item-only popovers with extra context, not walkthrough replays; opening one ends the active form guide to prevent overlapping help, while the page-header guide remains separate.
+- Create/edit forms use forms/FormKit (phone sheet, wide dialog) and send unchanged fields; unstored values are sample-only; field "?" is tooltip or touch info line and ends the form guide.
 - Share contextual app catalogues; gate personal connections on verified external auth and encrypted per-user storage, never demo IDs or shared credentials — prevents account exposure.
 - Keep appearance preference in a browser-safe theme module with a pre-paint root script; components only toggle the root dark class so semantic tokens stay the single colour source.
 - Gate one-click beta entry behind server functions comparing a secret passcode and issuing a signed, expiring device token; the public login never renders the shortcut and the workspace stays demo-only.
@@ -47,7 +47,7 @@
 - App sidebar rests as icons and overlays only while the cursor is on a nav item; no pinned state.
 - Frosted depth lives in styles.css utilities (app-canvas, glass-sidebar, icon-patch, nav-active); top-level cards and widget frames carry layered shadows that lift on hover.
 - Lovable editor previews (src/lib/preview-host.ts) auto-start the mock demo session on /app; /login has no demo entry icon; published domains require sign-in.
-- Count-up edits only the text node (off for reduced motion); open pop-overs blur the page via one :has() rule in styles.css.
+- Count-up skips the server-drawn first page; pop-over blur is mouse-only; workspace glow is a fixed layer, never background-attachment: fixed — avoids phone jitter.
 - Widget content ≤30% over its tile shrinks (FitToWidget); more scrolls.
 - Dashboard groups (title, accent, importance, members) persist in the account layout and presets come from src/lib/dashboard-presets.ts; tiles span via packRows so rows fill and end level; apex never folds — no gaps.
 - Chosen organisation lives in the live session and goes out only as X-Organisation-Id; Trade/Client memberships make Projects/Tasks/Documents view-only via PlatformProvider.can.

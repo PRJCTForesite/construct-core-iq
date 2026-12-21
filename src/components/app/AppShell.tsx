@@ -172,7 +172,13 @@ function UserCard({ compact = false }: { compact?: boolean }) {
 
 /** Briefly counts headline figures up from zero when a page opens; text-only, so records are untouched. */
 function useCountUp(pathname: string) {
+  const firstPage = useRef(pathname);
+  const moved = useRef(false);
   useEffect(() => {
+    // The page the server drew is left alone: rewriting its figures while React is still taking over
+    // made React throw the section away and redraw it, which showed as a jump on load.
+    if (pathname !== firstPage.current) moved.current = true;
+    if (!moved.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let observer: MutationObserver | undefined;

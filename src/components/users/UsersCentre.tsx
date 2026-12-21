@@ -80,7 +80,7 @@ export function UsersCentre() {
   const profileAudit = draft ? audit.filter(a => a.user === draft.name) : [];
 
   return <div className="space-y-6">
-    <PageHeading title="Users" meta="People, permissions and project membership" actions={<Button onClick={() => openInvitation('Project Manager')}><UserPlus className="h-4 w-4" /><span className="hidden sm:inline">Invite User</span></Button>} />
+    <PageHeading title="Users" meta="People, permissions and project membership" actions={<Button aria-label="Invite User" onClick={() => openInvitation('Project Manager')}><UserPlus className="h-4 w-4" /><span className="hidden sm:inline">Invite User</span></Button>} />
     <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3 text-xs text-muted-foreground">
       <span className="flex items-center gap-2"><Building2 className="h-4 w-4 text-azure" />Foresite Development <span>/</span> Users &amp; Permissions</span>
       <Pill tone="warn">Demo · Session changes only · No access enforcement</Pill>
