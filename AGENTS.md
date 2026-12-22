@@ -27,7 +27,7 @@
 - Records stay behind per-app mock services; only confirmed FastAPI resources (Projects, Tasks, Dashboard, sign-in steps, billing, project team, document files) use src/lib/api via liveClient; files post to the upload slot without auth; download links are never stored, address only from VITE_API_URL — no guessed contracts.
 - pending_token lives in memory and request bodies only; cards only on Stripe's pages — nothing sensitive stored.
 - Keep role-based simulation in permissionsService and account memberships as organisation-scoped role arrays — allows future multi-workspace integration without implying enforced security.
-- Keep homepage operational previews in isolated presentational components with explicitly labelled illustrative records; marketing changes must not mutate application state or imply live customer usage.
+- Keep homepage operational previews under WebsitePreviewProvider with explicitly labelled illustrative records; its sample-only context never connects to the API or mutates application state, so shared dashboard tiles remain safe outside the signed-in layout.
 - Keep stakeholder showcase content keyed by view and section in a public-only module with one atomic selection state; tab changes select distinct content without touching private records.
 - Keep communication app choices and safe draft links in a browser-safe catalogue; personal inbox integration stays setup-needed until verified auth and server-side per-user credential storage exist.
 - Use the shared transparent logo assets across public and application surfaces and derive the favicon from the same mark; this keeps exterior backgrounds consistent without CSS masking.

@@ -7,6 +7,7 @@ import { Section, SectionHeading } from "@/components/site/Section";
 import { DeviceHero } from "@/components/site/v3/DeviceHero";
 import { DashboardDemo } from "@/components/site/v3/DashboardDemo";
 import { WhyForesite } from "@/components/site/v3/WhyForesite";
+import { WebsitePreviewProvider } from "@/components/site/v3/WebsitePreviewProvider";
 import { PlanCards } from "@/components/site/PlanCards";
 import { TradeDirectoryDemo } from "@/components/site/v2/TradeDirectoryDemo";
 import { Button } from "@/components/ui/button";
@@ -71,8 +72,10 @@ function HomePage() {
   return (
     <div className="homepage-outcomes">
       <DeviceHero />
-      <DashboardDemo />
-      <WhyForesite />
+      <WebsitePreviewProvider>
+        <DashboardDemo />
+        <WhyForesite />
+      </WebsitePreviewProvider>
 
       {/* Ecosystem */}
       <Section tone="navy">
