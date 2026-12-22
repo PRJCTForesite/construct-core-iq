@@ -3,6 +3,12 @@ import mark from "@/assets/foresite-mark-transparent.png";
 import { BRAND, POSITIONING } from "@/content/site";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_LINK } from "@/content/beta-registration";
 
+const SOCIAL_LINKS = [
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/jordan-messina-673b59450/" },
+  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61596615092809" },
+  { label: "Instagram", href: "https://www.instagram.com/foresite.os/" },
+] as const;
+
 const COLUMNS = [
   {
     heading: "Product",
@@ -36,6 +42,20 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm text-primary-foreground/65">
             {POSITIONING} for modern construction businesses and project delivery teams.
           </p>
+          <nav aria-label="Social profiles" className="mt-4 flex flex-wrap gap-x-4">
+            {SOCIAL_LINKS.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${link.label} (opens in a new tab)`}
+                className="inline-flex min-h-11 items-center text-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-foreground"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
         {COLUMNS.map((column) => (
