@@ -4,7 +4,7 @@ import { ApiError, createApiClient } from '@/lib/api/apiClient';
 import { createDefectsApi, defectListPath, type ApiDefect, type UploadSlot } from '@/lib/api/foresiteApi';
 import { DefectActions, DefectRow, HistoryTimeline, MarkFixedActions, SignOffPanel, SummaryBoxes } from '@/components/platform/DefectParts';
 import { buildUploadForm, MAX_FILE_BYTES } from './documentFiles';
-import { checkPhoto, companiesFromApi, createBody, defectErrorMessage, defectViewer, emptyDefectForm, historyLine, markFixedBlocked, matchesSummary, mostOverdueFirst, sendBackIssue, signOff, tradeCompanies, updateBody, uploadDefectPhoto } from './defects';
+import { checkPhoto, companiesFromApi, createBody, defectErrorMessage, defectViewer, emptyDefectForm, historyLine, markFixedBlocked, matchesSummary, mostOverdueFirst, overdueFirst, portalDefect, sendBackIssue, signOff, tradeCompanies, updateBody, uploadDefectPhoto } from './defects';
 
 const API = 'https://api.example.com';
 const defect = (patch: Partial<ApiDefect> = {}): ApiDefect => ({ defect_id: 7, project_id: 3, title: 'Cracked tile in ensuite', description: null, area: 'Level 2', specific_location: 'Ensuite', defect_type: null, priority: 'high', status: 'open', assigned_org_id: 12, target_completion: null, due_date: '2026-12-10', days_overdue: 0, photo_count: 2, actions: [], ...patch });
@@ -158,5 +158,17 @@ describe('who may report and assign', () => {
     expect(createBody(form, false)).not.toHaveProperty('assigned_org_id');
     const before = defect({ target_completion: '2026-12-10' });
     expect(updateBody(before, { ...emptyDefectForm('3'), title: before.title, area: 'Level 2', specificLocation: 'Ensuite', priority: 'critical', assignedOrgId: '12', targetCompletion: '', status: 'in_progress' }, true)).toEqual({ priority: 'critical', target_completion: null, status: 'in_progress' });
+  });
+});
+
+describe('defects in My Workspace and the portals', () => {
+  it('lists the most overdue defect first, then the nearest due date', () => {
+    const list = [defect({ defect_id: 1, days_overdue: 0, due_date: '2027-01-20' }), defect({ defect_id: 2, days_overdue: 3 }), defect({ defect_id: 3, days_overdue: 16 }), defect({ defect_id: 4, days_overdue: 0, due_date: '2027-01-05' })];
+    expect(overdueFirst(list).map(item => item.defect_id)).toEqual([3, 2, 4, 1]);
+  });
+  it('never offers Delete inside a portal, and keeps the other buttons the server listed', () => {
+    const inPortal = portalDefect(defect({ status: 'fixed', actions: ['approve', 'send_back', 'delete'] }));
+    const html = renderToStaticMarkup(<DefectActions defect={inPortal} {...handlers} />);
+    expect(html).toContain('Approve fix'); expect(html).toContain('Send back'); expect(html).not.toContain('Delete');
   });
 });

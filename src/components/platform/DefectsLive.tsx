@@ -20,7 +20,7 @@ import { API_URL } from '@/lib/api/config';
 import { createDefectsApi, type ApiDefect, type ApiDefectEvent, type ApiDefectPhoto, type ApiDefectSummary, type ApiId } from '@/lib/api/foresiteApi';
 import { formatAuDate } from '@/lib/form-kit';
 import { slotUrl } from '@/lib/services/documentFiles';
-import { can, checkPhoto, companiesFromApi, createBody, defectErrorMessage, defectFormIssues, defectViewer, DEFECT_PRIORITIES, emptyDefectForm, formatMoment, formFromDefect, locationLine, matchesSummary, MIN_REASON, PHOTO_ACCEPT, PRIORITY_CHIP, sendBackIssue, STATUS_FILTERS, tradeCompanies, updateBody, uploadDefectPhoto, type DefectForm, type DefectViewer, type ProjectCompany, type SummaryKey } from '@/lib/services/defects';
+import { can, checkPhoto, companiesFromApi, createBody, defectErrorMessage, defectFormIssues, defectViewer, DEFECT_PRIORITIES, emptyDefectForm, formatMoment, formFromDefect, locationLine, matchesSummary, MIN_REASON, overdueFirst, portalDefect, PHOTO_ACCEPT, PRIORITY_CHIP, sendBackIssue, STATUS_FILTERS, tradeCompanies, updateBody, uploadDefectPhoto, type DefectForm, type DefectViewer, type ProjectCompany, type SummaryKey } from '@/lib/services/defects';
 import { activeMembership, ORGANISATION_CHANGE_EVENT } from '@/lib/services/liveAuth';
 import { isNoticeError, liveClient } from '@/lib/services/liveClient';
 import { createProjectTeamApi } from '@/lib/services/projectTeam';
@@ -31,6 +31,8 @@ import { blockedFromError, type Blocked } from '@/lib/services/compliance';
 
 export type DefectFilters = { project: string; status: string; mine: boolean; box: SummaryKey | null; open: string | null };
 export const NO_DEFECT_FILTERS: DefectFilters = { project: '', status: '', mine: false, box: null, open: null };
+/** Where the list is shown. The portals and My Workspace reuse the same list, detail panel and forms without the page's own filters. */
+export type DefectPlace = 'workspace' | 'trade' | 'client';
 type ProjectChoice = { id: string; name: string };
 const ALL_PROJECTS = 'All projects';
 const api = () => createDefectsApi(liveClient());
@@ -59,9 +61,12 @@ function useCompanies(projectIds: readonly string[]) {
 }
 const companyName = (companies: Record<string, ProjectCompany[]>, defect: Pick<ApiDefect, 'project_id' | 'assigned_org_id'>) => defect.assigned_org_id == null ? 'Not assigned' : companies[String(defect.project_id)]?.find(company => company.id === String(defect.assigned_org_id))?.name ?? 'Assigned company';
 
-export function DefectsLive({ projectId, filters, onFilters }: { projectId?: ApiId; filters: DefectFilters; onFilters: (next: DefectFilters) => void }) {
+export function DefectsLive({ projectId, filters, onFilters, place, compact = place === 'workspace' }: { projectId?: ApiId; filters: DefectFilters; onFilters: (next: DefectFilters) => void; place?: DefectPlace; compact?: boolean }) {
   const session = useLiveSession();
-  const viewer: DefectViewer = defectViewer(session ? activeMembership(session)?.role ?? session.me.role : null);
+  const role: DefectViewer = defectViewer(session ? activeMembership(session)?.role ?? session.me.role : null);
+  // A portal always behaves as its own kind of visitor: a trade never creates, a client never assigns.
+  const viewer: DefectViewer = place === 'trade' || place === 'client' ? place : role;
+  const onlyMine = place === 'workspace' || filters.mine;
   const projects = useProjects();
   const scope = projectId !== undefined ? String(projectId) : filters.project;
   const [defects, setDefects] = useState<ApiDefect[] | null>(null);
@@ -74,40 +79,44 @@ export function DefectsLive({ projectId, filters, onFilters }: { projectId?: Api
 
   const refresh = useCallback(() => {
     const mine = ++run.current;
-    api().list({ projectId: scope || undefined, status: filters.status || undefined, assignedToMe: filters.mine }).then(
+    api().list({ projectId: scope || undefined, status: filters.status || undefined, assignedToMe: onlyMine }).then(
       list => { if (mine === run.current) { setDefects(list); setNotice(null); } },
       error => { if (mine !== run.current) return; setDefects(current => current ?? []); if (!quiet(error)) setNotice(notBuilt(error) ? 'Defects are not available from the server yet. They will appear here once they are.' : defectErrorMessage(error, 'Defects could not be loaded.')); });
-    api().summary(scope || undefined).then(reply => { if (mine === run.current) setSummary(reply); }, () => { if (mine === run.current) setSummary(null); });
-  }, [scope, filters.status, filters.mine]);
+    if (!compact) api().summary(scope || undefined).then(reply => { if (mine === run.current) setSummary(reply); }, () => { if (mine === run.current) setSummary(null); });
+  }, [scope, filters.status, onlyMine, compact]);
   useEffect(refresh, [refresh]);
   useEffect(() => { window.addEventListener(ORGANISATION_CHANGE_EVENT, refresh); return () => window.removeEventListener(ORGANISATION_CHANGE_EVENT, refresh); }, [refresh]);
 
   const projectName = (id: ApiId) => projects.find(project => project.id === String(id))?.name ?? `Project ${id}`;
-  const rows = (defects ?? []).filter(defect => !filters.box || matchesSummary(defect, filters.box));
+  const matching = (defects ?? []).filter(defect => !filters.box || matchesSummary(defect, filters.box));
+  const rows = compact ? overdueFirst(matching) : matching;
   const groups = [...new Set(rows.map(defect => String(defect.project_id)))];
   const companies = useCompanies(useMemo(() => [...new Set((defects ?? []).filter(defect => defect.assigned_org_id != null).map(defect => String(defect.project_id)))].sort(), [defects]));
-  const canCreate = viewer !== 'trade';
+  const canCreate = viewer !== 'trade' && !compact;
   const newButton = canCreate && <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New defect</Button>;
   const open = (defect: ApiDefect) => onFilters({ ...filters, open: String(defect.defect_id) });
 
-  return <div className="space-y-6">
-    {projectId === undefined ? <PageHeading title="Defects" meta={summary ? `${summary.open_total} open · across your projects` : 'Across your projects'} actions={newButton || undefined} /> : newButton && <div className="flex justify-end">{newButton}</div>}
-    <SummaryBoxes summary={summary} active={filters.box} onPick={key => onFilters({ ...filters, box: filters.box === key ? null : key })} />
-    <div className="flex flex-wrap items-center gap-3">
+  const clearBox = filters.box && <Button type="button" variant="ghost" onClick={() => onFilters({ ...filters, box: null })}>Clear summary filter</Button>;
+  const empty = place ? (filters.box ? 'No defects match this filter.' : 'No defects') : defects?.length || filters.status || filters.mine || filters.project ? 'No defects match these filters.' : canCreate ? 'No defects yet. Choose New defect to report the first one.' : 'No defects have been assigned to you yet.';
+  return <div className={compact ? 'space-y-3' : 'space-y-6'}>
+    {projectId === undefined && !place ? <PageHeading title="Defects" meta={summary ? `${summary.open_total} open · across your projects` : 'Across your projects'} actions={newButton || undefined} /> : newButton && <div className="flex justify-end">{newButton}</div>}
+    {!compact && <SummaryBoxes summary={summary} active={filters.box} onPick={key => onFilters({ ...filters, box: filters.box === key ? null : key })} />}
+    {place ? clearBox && <div>{clearBox}</div> : <div className="flex flex-wrap items-center gap-3">
       {projectId === undefined && <div className="w-48"><Choice label="Filter project" value={projects.find(project => project.id === filters.project)?.name ?? ALL_PROJECTS} options={[ALL_PROJECTS, ...projects.map(project => project.name)]} onChange={name => onFilters({ ...filters, project: projects.find(project => project.name === name)?.id ?? '' })} /></div>}
       <div className="w-48"><Choice label="Defect status" value={STATUS_FILTERS.find(item => item.value === filters.status)?.label ?? 'All statuses'} options={STATUS_FILTERS.map(item => item.label)} onChange={label => onFilters({ ...filters, status: STATUS_FILTERS.find(item => item.label === label)?.value ?? '' })} /></div>
       <Button type="button" variant={filters.mine ? 'default' : 'outline'} aria-pressed={filters.mine} onClick={() => onFilters({ ...filters, mine: !filters.mine })}>Assigned to me</Button>
-      {filters.box && <Button type="button" variant="ghost" onClick={() => onFilters({ ...filters, box: null })}>Clear summary filter</Button>}
-    </div>
-    {notice && <p role="status" className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">{notice}</p>}
-    {defects === null ? <div className="rounded-lg border border-border bg-card"><ListSkeleton rows={4} label="Loading defects" /></div>
-      : !rows.length ? !notice && <p className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">{defects.length || filters.status || filters.mine || filters.project ? 'No defects match these filters.' : canCreate ? 'No defects yet. Choose New defect to report the first one.' : 'No defects have been assigned to you yet.'}</p>
+      {clearBox}
+    </div>}
+    {notice && <p role={place ? 'alert' : 'status'} className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">{notice}</p>}
+    {defects === null ? <div className={compact ? '' : 'rounded-lg border border-border bg-card'}><ListSkeleton rows={compact ? 3 : 4} label="Loading defects" /></div>
+      : !rows.length ? !notice && <p className={compact ? 'py-4 text-sm text-muted-foreground' : 'rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground'}>{empty}</p>
+      : compact ? <ul className="-mx-4 divide-y divide-border" data-testid="defect-short-list">{rows.map(defect => <DefectRow key={String(defect.defect_id)} defect={defect} company={projectName(defect.project_id)} onOpen={() => open(defect)} />)}</ul>
       : groups.map(id => { const list = rows.filter(defect => String(defect.project_id) === id); return <details key={id} open className="rounded-xl border border-border bg-card" data-testid="defect-group">
         <summary className="cursor-pointer px-4 py-3 font-semibold">{projectName(id)} · {list.length}</summary>
         <ul className="divide-y divide-border border-t border-border">{list.map(defect => <DefectRow key={String(defect.defect_id)} defect={defect} company={companyName(companies, defect)} onOpen={() => open(defect)} />)}</ul>
       </details>; })}
 
-    <DefectDetail id={filters.open} saves={saves} initial={defects?.find(defect => String(defect.defect_id) === filters.open) ?? null} projectName={projectName}
+    <DefectDetail id={filters.open} saves={saves} portal={place === 'trade' || place === 'client'} initial={defects?.find(defect => String(defect.defect_id) === filters.open) ?? null} projectName={projectName}
       onClose={() => onFilters({ ...filters, open: null })} onChanged={refresh} onEdit={defect => { setEditing(defect); setFormOpen(true); }} />
     <DefectFormSheet open={formOpen} editing={editing} projects={projects} viewer={viewer} defaultProject={scope || (projects.length === 1 ? projects[0]?.id ?? '' : '')} lockProject={projectId !== undefined}
       onClose={() => setFormOpen(false)} onSaved={defect => { setFormOpen(false); setSaves(count => count + 1); refresh(); onFilters({ ...filters, open: String(defect.defect_id) }); }} />
@@ -115,6 +124,10 @@ export function DefectsLive({ projectId, filters, onFilters }: { projectId?: Api
 }
 
 /** A version for places without their own address filters, such as a project's Defects tab. */
+export function DefectsEmbedded({ place, projectId, compact }: { place: DefectPlace; projectId?: ApiId; compact?: boolean }) {
+  const [filters, setFilters] = useState<DefectFilters>(NO_DEFECT_FILTERS);
+  return <DefectsLive place={place} filters={filters} onFilters={setFilters} {...(projectId !== undefined ? { projectId } : {})} {...(compact !== undefined ? { compact } : {})} />;
+}
 export function DefectsLivePanel({ projectId }: { projectId: ApiId }) {
   const [filters, setFilters] = useState<DefectFilters>(NO_DEFECT_FILTERS);
   return <DefectsLive projectId={projectId} filters={filters} onFilters={setFilters} />;
@@ -141,7 +154,7 @@ function UploadLine({ state }: { state: UploadState }) {
   return state ? <div role="status" className="space-y-1.5 text-sm text-muted-foreground"><p>Uploading {state.name}… {state.percent}%</p><Progress value={state.percent} aria-label="Upload progress" /></div> : null;
 }
 
-function DefectDetail({ id, saves, initial, projectName, onClose, onChanged, onEdit }: { id: string | null; saves: number; initial: ApiDefect | null; projectName: (id: ApiId) => string; onClose: () => void; onChanged: () => void; onEdit: (defect: ApiDefect) => void }) {
+function DefectDetail({ id, saves, portal = false, initial, projectName, onClose, onChanged, onEdit }: { id: string | null; saves: number; portal?: boolean; initial: ApiDefect | null; projectName: (id: ApiId) => string; onClose: () => void; onChanged: () => void; onEdit: (defect: ApiDefect) => void }) {
   const [defect, setDefect] = useState<ApiDefect | null>(null);
   const [events, setEvents] = useState<ApiDefectEvent[] | null>(null);
   const [photos, setPhotos] = useState<ApiDefectPhoto[] | null>(null);
@@ -242,7 +255,7 @@ function DefectDetail({ id, saves, initial, projectName, onClose, onChanged, onE
       {!defect ? !error && <div className="mt-6"><PanelSkeleton lines={5} label="Loading defect" /></div> : <div className="mt-5 space-y-6">
         <div className="flex flex-wrap items-center gap-2"><StatusChip status={defect.status} /><PriorityChip priority={defect.priority} /><OverdueTag defect={defect} /></div>
         {closed && <p role="note" className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">This defect is closed{defect.closed_at ? ` (${formatMoment(defect.closed_at)})` : ''} and can no longer be changed.</p>}
-        <DefectActions defect={defect} busy={busy} onEdit={() => onEdit(defect)} onDelete={() => setConfirmDelete(true)} onMarkFixed={() => { setFixError(null); setFixing(true); }}
+        <DefectActions defect={portal ? portalDefect(defect) : defect} busy={busy} onEdit={() => onEdit(defect)} onDelete={() => setConfirmDelete(true)} onMarkFixed={() => { setFixError(null); setFixing(true); }}
           onApprove={() => void change(() => api().approve(defect.defect_id), 'Fix approved').catch(report)} onSendBack={() => { setBackError(null); setSendingBack(true); }} />
         <SignOffPanel defect={defect} />
         {defect.description && <p className="whitespace-pre-wrap break-words text-sm text-foreground">{defect.description}</p>}
@@ -319,7 +332,7 @@ function DefectFormSheet({ open, editing, projects, viewer, defaultProject, lock
   const companies = useCompanies(useMemo(() => (form.projectId ? [form.projectId] : []), [form.projectId]));
   const loaded = form.projectId ? companies[form.projectId] : undefined;
   const trades = tradeCompanies(loaded ?? []);
-  const canAssign = viewer !== 'client';
+  const canAssign = viewer === 'staff';
   const issues = defectFormIssues(form);
   const photoProblem = photos.map(checkPhoto).find(Boolean);
   const set = (patch: Partial<DefectForm>) => setForm(current => ({ ...current, ...patch }));

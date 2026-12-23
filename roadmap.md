@@ -210,3 +210,4 @@
 - [x] Defect assignment: compliance-blocked sheet with Approve hiring anyway
 - [x] Tests and a browser check with stand-in replies, desktop and phone
 - [ ] Try it against the hosted server with a real sign-in (only stand-in replies checked so far)
+- [x] Real defects in My Workspace, the Trade Portal and the Client Portal (only stand-in replies checked so far)

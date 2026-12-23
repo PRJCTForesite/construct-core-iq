@@ -45,6 +45,15 @@ export function mostOverdueFirst(defects: readonly ApiDefect[]): ApiDefect[] {
   return defects.filter(isActive).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
 }
 
+/** For short lists: the most overdue defect first, then the nearest due date; defects with no due date go last. */
+export function overdueFirst(defects: readonly ApiDefect[]): ApiDefect[] {
+  return [...defects].sort((a, b) => daysOverdue(b) - daysOverdue(a) || (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+}
+/** Inside the Trade and Client Portals a defect never offers Delete, whatever the server lists. */
+export function portalDefect<T extends Pick<ApiDefect, 'actions'>>(defect: T): T {
+  return { ...defect, actions: (defect.actions ?? []).filter(action => action !== 'delete') };
+}
+
 export const can = (defect: Pick<ApiDefect, 'actions'> | null | undefined, action: DefectAction) => Boolean(defect?.actions?.includes(action));
 export const locationLine = (defect: Pick<ApiDefect, 'area' | 'specific_location'>) => [defect.area, defect.specific_location].map(part => (part ?? '').trim()).filter(Boolean).join(' · ');
 

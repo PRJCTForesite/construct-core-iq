@@ -1,6 +1,8 @@
+import { useLiveIdentity } from '@/components/access/OrganisationSwitcher';
+import { DefectsEmbedded } from '@/components/platform/DefectsLive';
 import { DocumentBrowser, Openable, HealthBadge, ReadDetail } from '@/components/app/WorkflowControls';
 import { DefectPhoto } from '@/components/app/DefectPhoto';
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Check,
   ArrowRight,
@@ -108,6 +110,7 @@ const stamp = () => "5 Nov 2026";
 
 export function ClientPortal() {
   const platform = usePlatform();
+  const live = useLiveIdentity() !== null;
   const portal = usePortal();
   const projects = platform.records.filter((r) => r.kind === "Project");
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
@@ -139,6 +142,9 @@ export function ClientPortal() {
   });
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const project = projects.find((p) => p.id === projectId);
+  // Real projects arrive after the page opens: keep a valid choice when the list changes.
+  const firstProjectId = projects[0]?.id ?? "";
+  useEffect(() => { if (!project && firstProjectId) setProjectId(firstProjectId); }, [project, firstProjectId]);
   const config = portal.getProject(projectId);
   const template = portal.templates.find((t) => t.id === config.templateId) ?? portal.templates[0];
   const allowed = (action: Parameters<typeof portalCan>[1]) => portalCan(platform.role, action);
@@ -201,7 +207,7 @@ export function ClientPortal() {
         </p>
       </div>
     );
-  if (!project) return <p>No client project available.</p>;
+  if (!project) return live ? <section className="space-y-5"><h2 className="font-semibold">Project defects</h2><DefectsEmbedded place="client" /></section> : <p>No client project available.</p>;
 
   function decide(status: "Approved" | "Rejected") {
     if (!approval || !allowed(status === "Approved" ? "Approve" : "Reject")) return;
@@ -423,7 +429,8 @@ export function ClientPortal() {
         : s === "In Progress"
           ? "In Progress"
           : "Open";
-  const defectContent = () => (
+  const liveProject = project?.remote ? { projectId: project.remote.id } : {};
+  const defectContent = () => live ? <DefectsEmbedded place="client" compact {...liveProject} /> : (
     <div className="space-y-4">
       {officialDefects.map((d) => (
         <Openable label={`Open ${d.title}`} onOpen={()=>setReadDetail({title:d.title,body:<><DefectPhoto title={d.title} className="h-48 rounded-lg"/><HealthBadge status={d.status}/><p className="text-sm">{d.project} · {d.person} · {d.date}</p><p className="text-sm">{defectStatus(d.status)}</p></>})}
@@ -927,7 +934,13 @@ export function ClientPortal() {
           {messagesContent()}
         </section>
       )}
-      {view === "Defects" && (
+      {view === "Defects" && live && (
+        <section className="space-y-5">
+          <h2 className="font-semibold">Project defects</h2>
+          <DefectsEmbedded place="client" {...liveProject} />
+        </section>
+      )}
+      {view === "Defects" && !live && (
         <section className="space-y-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Project defects</h2>

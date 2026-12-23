@@ -1,3 +1,4 @@
+import { DefectsEmbedded } from '@/components/platform/DefectsLive';
 import { useLiveIdentity } from '@/components/access/OrganisationSwitcher';
 import { Button } from '@/components/ui/button';
 import { Openable, HealthBadge, DocumentBrowser, ReadDetail } from '@/components/app/WorkflowControls';
@@ -62,7 +63,7 @@ export function TradePortal() {
   const urgent = urgentActions(tasks, defects);
   const live=useLiveIdentity()!==null;
 
-  if(live)return <div className="space-y-4"><PageHeading title="Trade workspace" meta="Your builder's shared work"/><p className="rounded-xl border border-border bg-card p-5 text-muted-foreground">The trade workspace is not connected yet. Open Tasks or Documents from the main menu to view the records shared with you.</p></div>;
+  if(live)return <div className="space-y-4"><PageHeading title="Trade workspace" meta="Your builder's shared work"/><p className="rounded-xl border border-border bg-card p-5 text-muted-foreground">Your defects are below. Open Tasks or Documents from the main menu to view the other records shared with you.</p><section aria-label="Defects" className="space-y-4"><h2 className="font-semibold">Defects</h2><DefectsEmbedded place="trade"/></section></div>;
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5">
       <PageHeading
