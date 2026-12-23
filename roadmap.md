@@ -202,4 +202,11 @@
 # Live Defects (Dec 2026)
 - [x] Defects page, detail, sign-off, photos, history, create/edit form and dashboard widget on the real Defects calls
 - [x] Tests for summary numbers, action buttons, mark-fixed rule, photo upload order and error messages
-- [ ] Try it against the hosted server once it has the Defects addresses (they returned "not found" on 23 Dec; only stand-in replies checked)
+- [ ] Try one real defect against the hosted server (it now answers the Defects addresses; only stand-in replies checked so far)
+
+# Trade Compliance (Dec 2026)
+- [x] Compliance page: Our documents (cards per type, add, replace, edit, delete) and Trades to review (review queue, expiring soon), with the menu badge
+- [x] Project Compliance tab: trade companies, what's required, company details with hiring decisions
+- [x] Defect assignment: compliance-blocked sheet with Approve hiring anyway
+- [x] Tests and a browser check with stand-in replies, desktop and phone
+- [ ] Try it against the hosted server with a real sign-in (only stand-in replies checked so far)

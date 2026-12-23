@@ -38,6 +38,7 @@ import { BETA_PREVIEW_KEY } from '@/content/onboarding';
 import { TEAM_ACCOUNT_EMAIL } from '@/lib/team-access';
 import { startDemoSession } from '@/lib/session';
 import { OrganisationSwitcher, useLiveIdentity } from '@/components/access/OrganisationSwitcher';
+import { useReviewCount } from '@/components/platform/Compliance';
 
 /** Sidebar always rests as icons and opens as an overlay while the cursor is over a nav item. */
 function useSidebarMode() {
@@ -65,6 +66,10 @@ function useSidebarMode() {
 
 function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | undefined; compact?: boolean }) {
   const { role } = usePlatform();
+  const live = useLiveIdentity() !== null;
+  const toReview = useReviewCount();
+  // Live mode shows real counts only: the sample badges are hidden and Compliance shows documents waiting for review.
+  const badgeOf = (item: (typeof APP_NAV)[number]) => (item.to === '/app/compliance' ? (toReview > 0 ? String(toReview) : undefined) : live ? undefined : item.badge);
   return (
     <nav className="flex flex-col gap-0.5 px-2" aria-label="Application">
       {APP_NAV.filter((item) => !previewPortal(role) || item.to === previewPortal(role)).map(
@@ -82,7 +87,7 @@ function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | 
               <AppIcon name={item.icon} className="h-[1.05rem] w-[1.05rem]" />
             </span>
             <span className={cn("truncate", compact && "sr-only")}>{item.label}</span>
-            {item.badge && !compact && (
+            {badgeOf(item) && !compact && (
               <span
                 className={cn(
                   "shrink-0 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold",
@@ -91,7 +96,7 @@ function NavList({ onNavigate, compact = false }: { onNavigate?: (() => void) | 
                     : "bg-azure/20 text-azure",
                 )}
               >
-                {item.badge}
+                {badgeOf(item)}
               </span>
             )}
           </Link>

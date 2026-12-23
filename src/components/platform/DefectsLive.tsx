@@ -26,6 +26,8 @@ import { isNoticeError, liveClient } from '@/lib/services/liveClient';
 import { createProjectTeamApi } from '@/lib/services/projectTeam';
 import { DefectActions, DefectRow, HistoryTimeline, MarkFixedActions, OverdueTag, PhotoPicker, PriorityChip, SignOffPanel, StatusChip, SummaryBoxes } from './DefectParts';
 import { usePlatform } from './PlatformProvider';
+import { ComplianceBlockedSheet } from './Compliance';
+import { blockedFromError, type Blocked } from '@/lib/services/compliance';
 
 export type DefectFilters = { project: string; status: string; mine: boolean; box: SummaryKey | null; open: string | null };
 export const NO_DEFECT_FILTERS: DefectFilters = { project: '', status: '', mine: false, box: null, open: null };
@@ -306,6 +308,7 @@ function DefectFormSheet({ open, editing, projects, viewer, defaultProject, lock
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upload, setUpload] = useState<UploadState>(null);
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const today = useMemo(() => new Date(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
@@ -322,10 +325,14 @@ function DefectFormSheet({ open, editing, projects, viewer, defaultProject, lock
   const set = (patch: Partial<DefectForm>) => setForm(current => ({ ...current, ...patch }));
   const projectName = (id: string) => projects.find(project => project.id === id)?.name ?? (id ? `Project ${id}` : '');
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
     if (issues.title || issues.project || photoProblem) { setTried(true); return; }
+    void save(false);
+  }
+  /** `rethrow` is used by the hire gate, which shows a failed second try itself. */
+  async function save(rethrow: boolean) {
     setBusy(true); setError(null);
     try {
       if (editing) { const body = updateBody(editing, form, canAssign); const saved = Object.keys(body).length ? await api().update(editing.defect_id, body) : editing; toast.success('Defect updated'); onSaved(saved ?? editing); return; }
@@ -337,11 +344,17 @@ function DefectFormSheet({ open, editing, projects, viewer, defaultProject, lock
       }
       if (failed) toast.error(`The defect was saved, but a photo was not uploaded: ${failed} You can add it from the defect.`); else toast.success('Defect reported');
       onSaved(made);
-    } catch (cause) { if (!quiet(cause)) setError(defectErrorMessage(cause, 'The defect could not be saved. Please try again.')); }
+    } catch (cause) {
+      // The trade company's documents are not in order: show what is missing instead of an error.
+      const gate = canAssign && form.assignedOrgId ? blockedFromError(cause) : null;
+      if (gate && !rethrow) { setBlocked(gate); return; }
+      if (rethrow) throw cause;
+      if (!quiet(cause)) setError(defectErrorMessage(cause, 'The defect could not be saved. Please try again.'));
+    }
     finally { setUpload(null); setBusy(false); }
   }
 
-  return <FormSheet open={open} locked={busy} onClose={onClose} title={editing ? 'Edit defect' : 'New defect'} helper={editing ? 'Change what you need, then save.' : 'A photo and a few words are enough. Add the rest if you have it.'} onSubmit={submit}
+  return <><FormSheet open={open} locked={busy} onClose={onClose} title={editing ? 'Edit defect' : 'New defect'} helper={editing ? 'Change what you need, then save.' : 'A photo and a few words are enough. Add the rest if you have it.'} onSubmit={submit}
     footer={<FormActions onCancel={onClose} busy={busy} label={editing ? 'Save changes' : 'Report defect'} />}>
     {!editing && <Field label="Photo" hint="A photo helps the trade find and fix it."><PhotoPicker label="Photo" photos={photos} onChange={setPhotos} problem={photoProblem} /></Field>}
     <Section title="The essentials">
@@ -368,5 +381,7 @@ function DefectFormSheet({ open, editing, projects, viewer, defaultProject, lock
     <MoreDetails open={more} onOpenChange={setMore}><Field label="Description" htmlFor="defect-description" hint="Anything else the trade should know."><NotesField id="defect-description" label="Description" value={form.description} limit={2000} placeholder="What you saw and anything that will help fix it" onChange={value => set({ description: value })} /></Field></MoreDetails>
     <UploadLine state={upload} />
     {error && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-  </FormSheet>;
+  </FormSheet>
+  <ComplianceBlockedSheet blocked={blocked} projectId={form.projectId} orgId={form.assignedOrgId} company={trades.find(company => company.id === form.assignedOrgId)?.name ?? ''} onClose={() => setBlocked(null)} retry={() => save(true)} />
+  </>;
 }

@@ -30,6 +30,7 @@ import { Route as AppCalendarRouteImport } from './routes/app.calendar'
 import { Route as AppClientPortalRouteImport } from './routes/app.client-portal'
 import { Route as AppClientsRouteImport } from './routes/app.clients'
 import { Route as AppCommunicationsRouteImport } from './routes/app.communications'
+import { Route as AppComplianceRouteImport } from './routes/app.compliance'
 import { Route as AppDefectsRouteImport } from './routes/app.defects'
 import { Route as AppDocumentsRouteImport } from './routes/app.documents'
 import { Route as AppFinancialsRouteImport } from './routes/app.financials'
@@ -160,6 +161,11 @@ const AppClientsRoute = AppClientsRouteImport.update({
 const AppCommunicationsRoute = AppCommunicationsRouteImport.update({
   id: '/communications',
   path: '/communications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppComplianceRoute = AppComplianceRouteImport.update({
+  id: '/compliance',
+  path: '/compliance',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDefectsRoute = AppDefectsRouteImport.update({
@@ -315,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/app/client-portal': typeof AppClientPortalRoute
   '/app/clients': typeof AppClientsRoute
   '/app/communications': typeof AppCommunicationsRoute
+  '/app/compliance': typeof AppComplianceRoute
   '/app/defects': typeof AppDefectsRoute
   '/app/documents': typeof AppDocumentsRoute
   '/app/financials': typeof AppFinancialsRoute
@@ -360,6 +367,7 @@ export interface FileRoutesByTo {
   '/app/client-portal': typeof AppClientPortalRoute
   '/app/clients': typeof AppClientsRoute
   '/app/communications': typeof AppCommunicationsRoute
+  '/app/compliance': typeof AppComplianceRoute
   '/app/defects': typeof AppDefectsRoute
   '/app/documents': typeof AppDocumentsRoute
   '/app/financials': typeof AppFinancialsRoute
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/app/client-portal': typeof AppClientPortalRoute
   '/app/clients': typeof AppClientsRoute
   '/app/communications': typeof AppCommunicationsRoute
+  '/app/compliance': typeof AppComplianceRoute
   '/app/defects': typeof AppDefectsRoute
   '/app/documents': typeof AppDocumentsRoute
   '/app/financials': typeof AppFinancialsRoute
@@ -461,6 +470,7 @@ export interface FileRouteTypes {
     | '/app/client-portal'
     | '/app/clients'
     | '/app/communications'
+    | '/app/compliance'
     | '/app/defects'
     | '/app/documents'
     | '/app/financials'
@@ -506,6 +516,7 @@ export interface FileRouteTypes {
     | '/app/client-portal'
     | '/app/clients'
     | '/app/communications'
+    | '/app/compliance'
     | '/app/defects'
     | '/app/documents'
     | '/app/financials'
@@ -555,6 +566,7 @@ export interface FileRouteTypes {
     | '/app/client-portal'
     | '/app/clients'
     | '/app/communications'
+    | '/app/compliance'
     | '/app/defects'
     | '/app/documents'
     | '/app/financials'
@@ -750,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/communications'
       fullPath: '/app/communications'
       preLoaderRoute: typeof AppCommunicationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/compliance': {
+      id: '/app/compliance'
+      path: '/compliance'
+      fullPath: '/app/compliance'
+      preLoaderRoute: typeof AppComplianceRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/defects': {
@@ -971,6 +990,7 @@ interface AppRouteChildren {
   AppClientPortalRoute: typeof AppClientPortalRoute
   AppClientsRoute: typeof AppClientsRoute
   AppCommunicationsRoute: typeof AppCommunicationsRoute
+  AppComplianceRoute: typeof AppComplianceRoute
   AppDefectsRoute: typeof AppDefectsRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
   AppFinancialsRoute: typeof AppFinancialsRoute
@@ -996,6 +1016,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientPortalRoute: AppClientPortalRoute,
   AppClientsRoute: AppClientsRoute,
   AppCommunicationsRoute: AppCommunicationsRoute,
+  AppComplianceRoute: AppComplianceRoute,
   AppDefectsRoute: AppDefectsRoute,
   AppDocumentsRoute: AppDocumentsRoute,
   AppFinancialsRoute: AppFinancialsRoute,

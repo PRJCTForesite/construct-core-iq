@@ -25,6 +25,8 @@ import { money, projectValueHidden } from "@/content/platform";
 import { DocumentsLive } from "@/components/platform/DocumentsLive";
 import { DefectsLivePanel } from "@/components/platform/DefectsLive";
 import { ProjectTeamLive } from "@/components/platform/ProjectTeamLive";
+import { ProjectCompliance } from "@/components/platform/Compliance";
+import { SAMPLE_PROJECT_ID } from "@/lib/services/compliance";
 
 export const Route = createFileRoute("/app/projects/$projectId")({
   staticData: { sitemap: false },
@@ -100,14 +102,14 @@ function ProjectDetailPage() {
         </div>
 
         <nav className="mt-5 -mb-1 flex flex-wrap gap-1" aria-label="Project sections">
-          {["Overview","Tasks","Programme","Communications","Documents","Financials","Variations","Defects","Photos","Timeline"].map(label => (
+          {["Overview","Tasks","Programme","Communications","Documents","Financials","Variations","Defects","Compliance","Photos","Timeline"].map(label => (
             <Button key={label} variant={label===tab ? "secondary" : "ghost"} size="sm" onClick={()=>setTab(label)}>{label}</Button>
           ))}
         </nav>
       </div>
 
 
-      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab === "Defects" && remote && liveMode ? <DefectsLivePanel projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : liveMode ? <div className="grid gap-4 lg:grid-cols-2"><Panel title="Completion"><Ring value={project.completion} label={`${project.completion}%`} sub="complete"/><p className="mt-4 text-sm text-muted-foreground">Progress supplied by your Foresite server.</p></Panel>{remote&&<ProjectTeamLive projectId={remote.id}/>}<Panel title="Activity"><ul className="divide-y divide-border">{activity.map(r=><li key={r.id} className="py-3"><ItemButton record={r}/><p className="text-xs text-muted-foreground">{r.status} · {r.person}</p></li>)}</ul>{!activity.length&&<p className="text-sm text-muted-foreground">No task activity recorded.</p>}</Panel><Panel title="Project insights"><p className="text-sm text-muted-foreground">Health, budget, photos and insights are not connected yet.</p></Panel></div> : <>
+      {tab === "Compliance" ? (liveMode && !remote ? <p className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">Compliance is not available for this project yet.</p> : <ProjectCompliance projectId={liveMode && remote ? remote.id : SAMPLE_PROJECT_ID} />) : tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab === "Defects" && remote && liveMode ? <DefectsLivePanel projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : liveMode ? <div className="grid gap-4 lg:grid-cols-2"><Panel title="Completion"><Ring value={project.completion} label={`${project.completion}%`} sub="complete"/><p className="mt-4 text-sm text-muted-foreground">Progress supplied by your Foresite server.</p></Panel>{remote&&<ProjectTeamLive projectId={remote.id}/>}<Panel title="Activity"><ul className="divide-y divide-border">{activity.map(r=><li key={r.id} className="py-3"><ItemButton record={r}/><p className="text-xs text-muted-foreground">{r.status} · {r.person}</p></li>)}</ul>{!activity.length&&<p className="text-sm text-muted-foreground">No task activity recorded.</p>}</Panel><Panel title="Project insights"><p className="text-sm text-muted-foreground">Health, budget, photos and insights are not connected yet.</p></Panel></div> : <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
         <Panel title="Completion">
           <div className="flex flex-col items-center gap-5">

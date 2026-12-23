@@ -136,3 +136,51 @@ export function createDefectsApi(client: ApiClient) {
   };
 }
 export type DefectsApi = ReturnType<typeof createDefectsApi>;
+
+/** Trade compliance: trades keep insurance, licences, tickets and SWMS; builders review them and set what each project needs. */
+export type ApiComplianceType = { doc_type: string; label: string; per_project?: boolean | null };
+export type ComplianceExpiry = 'no_expiry' | 'valid' | 'expiring_soon' | 'expired';
+export type ComplianceReview = { reviewing_org_id?: ApiId | null; status: 'approved' | 'rejected' | string; reason?: string | null; reviewed_at?: string | null };
+export type ApiComplianceDocument = {
+  document_id: ApiId; owner_org_id?: ApiId | null; owner_name?: string | null; doc_type: string; label?: string | null; title?: string | null; document_number?: string | null;
+  issued_at?: string | null; expires_at?: string | null; project_id?: ApiId | null; file_status?: string | null; filename?: string | null; size_bytes?: number | null; uploaded_at?: string | null;
+  expiry?: ComplianceExpiry | string | null; days_left?: number | null; flag_days_left?: number | null; reviews?: ComplianceReview[] | null;
+  /** Only present for a builder looking at a trade's document: the builder's own review. */
+  review_status?: 'pending' | 'approved' | 'rejected' | string | null;
+};
+export type ComplianceDocumentBody = { doc_type?: string; title?: string | null; document_number?: string | null; issued_at?: string | null; expires_at?: string | null; project_id?: ApiId | null };
+export type ComplianceState = 'ok' | 'expiring_soon' | 'pending_review' | 'expired' | 'rejected' | 'missing';
+export type ApiComplianceItem = { doc_type: string; label?: string | null; state: ComplianceState | string; document_id?: ApiId | null; expires_at?: string | null; expiry?: string | null; days_left?: number | null; flag_days_left?: number | null };
+export type ApiTradeCompliance = { organisation_id: ApiId; name?: string | null; compliant?: boolean | null; missing?: string[] | null; overridden?: boolean | null; items?: ApiComplianceItem[] | null };
+export type ApiProjectCompliance = { project_id?: ApiId; trades?: ApiTradeCompliance[] | null };
+export type ApiRequirement = { doc_type: string; label?: string | null; required?: boolean | null };
+export type ApiRequirements = { project_id?: ApiId; customised?: boolean | null; requirements?: ApiRequirement[] | null };
+export type ApiOverride = { missing?: string[] | null; reason?: string | null; approved_by?: unknown; created_at?: string | null };
+
+export function createComplianceApi(client: ApiClient) {
+  const one = (id: ApiId) => `/compliance/documents/${encodeURIComponent(String(id))}`;
+  const project = (id: ApiId) => path('projects', id);
+  const org = (projectId: ApiId, orgId: ApiId) => `${project(projectId)}/compliance/${encodeURIComponent(String(orgId))}`;
+  return {
+    types: async () => unwrapList<ApiComplianceType>(await client.get<unknown>('/compliance/types'), 'types'),
+    documents: async (docType?: string) => unwrapList<ApiComplianceDocument>(await client.get<unknown>(docType ? `/compliance/documents?doc_type=${encodeURIComponent(docType)}` : '/compliance/documents'), 'documents'),
+    document: (id: ApiId) => client.get<ApiComplianceDocument>(one(id)),
+    createDocument: (body: ComplianceDocumentBody) => client.post<ApiComplianceDocument>('/compliance/documents', body),
+    updateDocument: (id: ApiId, body: ComplianceDocumentBody) => client.put<ApiComplianceDocument>(one(id), body),
+    removeDocument: (id: ApiId) => client.delete<unknown>(one(id)),
+    startUpload: (id: ApiId, body: { filename: string; size_bytes: number }) => client.post<UploadSlot>(`${one(id)}/uploads`, body),
+    completeUpload: (id: ApiId, uploadId: ApiId) => client.post<ApiComplianceDocument>(`${one(id)}/uploads/${encodeURIComponent(String(uploadId))}/complete`, {}),
+    /** A five-minute link: asked for on every click and never kept. */
+    download: (id: ApiId) => client.get<ApiDownload>(`${one(id)}/download`),
+    reviewQueue: async () => unwrapList<ApiComplianceDocument>(await client.get<unknown>('/compliance/review-queue'), 'documents'),
+    review: (id: ApiId, body: { decision: 'approved' | 'rejected'; reason?: string }) => client.post<unknown>(`${one(id)}/review`, body),
+    expiring: async (days = 30) => unwrapList<ApiComplianceDocument>(await client.get<unknown>(`/compliance/expiring?days=${encodeURIComponent(String(days))}`), 'documents'),
+    requirements: (projectId: ApiId) => client.get<ApiRequirements>(`${project(projectId)}/compliance-requirements`),
+    /** Every ticked type is sent; any type left out becomes not required. */
+    saveRequirements: (projectId: ApiId, requirements: { doc_type: string; required: boolean }[]) => client.put<ApiRequirements>(`${project(projectId)}/compliance-requirements`, { requirements }),
+    projectCompliance: (projectId: ApiId) => client.get<ApiProjectCompliance>(`${project(projectId)}/compliance`),
+    override: (projectId: ApiId, orgId: ApiId, reason: string) => client.post<unknown>(`${org(projectId, orgId)}/override`, { reason }),
+    overrides: async (projectId: ApiId, orgId: ApiId) => unwrapList<ApiOverride>(await client.get<unknown>(`${org(projectId, orgId)}/overrides`), 'overrides'),
+  };
+}
+export type ComplianceApi = ReturnType<typeof createComplianceApi>;
