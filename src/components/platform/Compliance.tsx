@@ -19,7 +19,7 @@ import { ApiError } from '@/lib/api/apiClient';
 import { API_URL } from '@/lib/api/config';
 import { createComplianceApi, type ApiComplianceDocument, type ApiComplianceType, type ApiId, type ApiTradeCompliance, type ComplianceApi } from '@/lib/api/foresiteApi';
 import { formatAuDate, fromIsoDay, toIsoDay } from '@/lib/form-kit';
-import { approveHiringAnyway, canManageDocuments, canReview, checkComplianceFile, COMPLIANCE_ACCEPT, COMPLIANCE_TYPES, complianceErrorMessage, createDocumentBody, day, daysLeftLine, emptyComplianceForm, EXPIRY_CHIPS, expiryChipDate, expiryLine, formFromDocument, isPerProject, overrideBy, reasonIssue, reviewChip, sampleComplianceApi, sampleSend, typeLabel, updateDocumentBody, uploadComplianceFile, type Blocked, type ComplianceForm } from '@/lib/services/compliance';
+import { approveHiringAnyway, canManageDocuments, canReview, checkComplianceFile, COMPLIANCE_ACCEPT, COMPLIANCE_TYPES, complianceErrorMessage, createDocumentBody, day, daysLeftLine, emptyComplianceForm, EXPIRY_CHIPS, expiryChipDate, expiryLine, formFromDocument, isPerProject, myDocumentTypes, overrideBy, reasonIssue, reviewChip, reviewingBuilderName, sampleComplianceApi, sampleSend, typeLabel, updateDocumentBody, uploadComplianceFile, type Blocked, type ComplianceForm } from '@/lib/services/compliance';
 import { formatMoment } from '@/lib/services/defects';
 import { formatBytes, slotUrl, type SendFile } from '@/lib/services/documentFiles';
 import { activeMembership, ORGANISATION_CHANGE_EVENT } from '@/lib/services/liveAuth';
@@ -262,8 +262,8 @@ export function ComplianceDocumentSheet({ id, view, ctx, types, onClose, onChang
           <Detail label="File">{hasFile ? [doc.filename, doc.size_bytes ? formatBytes(doc.size_bytes) : '', day(doc.uploaded_at)].filter(Boolean).join(' · ') || 'Uploaded' : 'No file yet'}</Detail>
         </dl>
         {view === 'owner' && <section aria-label="Builder reviews" className="space-y-3"><h3 className="text-sm font-semibold">Builder reviews</h3>
-          {(doc.reviews ?? []).length ? <ul className="space-y-2">{(doc.reviews ?? []).map((item, index) => { const chip = reviewChip(item); const name = (item as { reviewing_org_name?: string | null }).reviewing_org_name; return <li key={index} className="rounded-lg border border-border p-3">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="break-words text-sm font-medium">{name || (item.reviewing_org_id != null ? `Builder ${item.reviewing_org_id}` : 'Builder')}</span><StatusPill tone={chip.tone}>{chip.label}</StatusPill></div>
+          {(doc.reviews ?? []).length ? <ul className="space-y-2">{(doc.reviews ?? []).map((item, index) => { const chip = reviewChip(item); return <li key={index} className="rounded-lg border border-border p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="break-words text-sm font-medium">{reviewingBuilderName(item)}</span><StatusPill tone={chip.tone}>{chip.label}</StatusPill></div>
             {item.reason && <p className="mt-1 break-words text-sm text-muted-foreground">Reason: {item.reason}</p>}
             {item.reviewed_at && <p className="mt-1 text-xs text-muted-foreground">{formatMoment(item.reviewed_at)}</p>}
           </li>; })}</ul> : <p className="text-sm text-muted-foreground">No builder has reviewed this yet.</p>}
@@ -283,10 +283,26 @@ export function ComplianceDocumentSheet({ id, view, ctx, types, onClose, onChang
 /** A trade company's own documents: one card per document type. */
 export function MyCompliance({ ctx }: { ctx: ComplianceContext }) {
   const types = useTypes(ctx);
+  const session = useLiveSession();
+  const organisation = session ? activeMembership(session)?.organisation_id : '';
+  const requirements = useLoad(ctx.ready && ctx.live ? () => createComplianceApi(liveClient()).myRequirements() : null, `my-requirements:${ctx.ready}:${ctx.live}:${organisation}`, 'Your requirements could not be loaded.');
+  const groups = myDocumentTypes(types, ctx.live ? requirements.data : null);
   const { data: documents, error, reload } = useLoad(ctx.ready ? () => ctx.api.documents() : null, `mine:${ctx.ready}:${ctx.live}`, 'Your documents could not be loaded.');
   const [open, setOpen] = useState<ApiId | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const mayManage = canManageDocuments(ctx.role);
+  const cards = (shown: readonly ApiComplianceType[]) => <ul className="grid gap-4 md:grid-cols-2">{shown.map(type => { const Icon = typeIcon(type.doc_type); const list = (documents ?? []).filter(doc => doc.doc_type === type.doc_type); const builders = groups.required.find(item => item.type.doc_type === type.doc_type)?.builders ?? []; return <li key={type.doc_type} data-testid="compliance-card" className="rounded-xl border border-border bg-card shadow-panel">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 pt-4"><span className="grid h-10 w-10 place-items-center rounded-lg bg-azure/10 text-azure"><Icon className="h-5 w-5" aria-hidden="true" /></span><h3 className="break-words text-sm font-semibold">{type.label}</h3></div>
+    {groups.required.some(item => item.type.doc_type === type.doc_type) && <p className="break-words px-4 pt-2 text-xs text-muted-foreground">Required by: {builders.join(', ')}</p>}
+    {list.length ? <ul className="mt-2 divide-y divide-border">{list.map(doc => <li key={String(doc.document_id)}>
+      <button type="button" aria-label={`Open ${type.label}${doc.title ? ` ${doc.title}` : ''}`} onClick={() => setOpen(doc.document_id)} className="grid min-h-14 w-full cursor-pointer gap-1.5 px-4 py-3 text-left outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex flex-wrap items-center gap-2"><DocumentStatusChip doc={doc} view="owner" /></span>
+        <span className="break-words text-xs text-muted-foreground">{[doc.title, doc.document_number ? `No. ${doc.document_number}` : '', expiryLine(doc), doc.project_id != null ? ctx.projects.find(project => project.id === String(doc.project_id))?.name : ''].filter(Boolean).join(' · ')}</span>
+        <ExpiredFlag doc={doc} />
+      </button>
+    </li>)}</ul> : <p className="px-4 pt-2 text-sm text-muted-foreground">Not added yet.</p>}
+    <div className="p-4 pt-3">{mayManage && <Button type="button" variant="outline" className="min-h-11" aria-label={`Add ${type.label}`} onClick={() => setAdding(type.doc_type)}><Plus /> {list.length ? 'Add another' : 'Add'}</Button>}</div>
+  </li>; })}</ul>;
   return <div className="space-y-5">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
       <p className="text-sm text-muted-foreground">Keep your insurance, licences, tickets and SWMS current. Builders you work for review them.</p>
@@ -294,20 +310,11 @@ export function MyCompliance({ ctx }: { ctx: ComplianceContext }) {
     </div>
     {!mayManage && ctx.ready && <Notice>Owners, Administrators, Project Managers and Supervisors of your company can add and change documents.</Notice>}
     {error && <Notice>{error}</Notice>}
+    {requirements.error && <Notice>{requirements.error}</Notice>}
     {documents === null ? !error && <CardGridSkeleton cards={4} label="Loading your documents" className="grid gap-4 md:grid-cols-2" />
-      : <ul className="grid gap-4 md:grid-cols-2">{types.map(type => { const Icon = typeIcon(type.doc_type); const list = documents.filter(doc => doc.doc_type === type.doc_type); return <li key={type.doc_type} data-testid="compliance-card" className="rounded-xl border border-border bg-card shadow-panel">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 pt-4"><span className="grid h-10 w-10 place-items-center rounded-lg bg-azure/10 text-azure"><Icon className="h-5 w-5" aria-hidden="true" /></span><h3 className="break-words text-sm font-semibold">{type.label}</h3></div>
-        {list.length ? <ul className="mt-2 divide-y divide-border">{list.map(doc => <li key={String(doc.document_id)}>
-          <button type="button" aria-label={`Open ${type.label}${doc.title ? ` ${doc.title}` : ''}`} onClick={() => setOpen(doc.document_id)} className="grid min-h-14 w-full cursor-pointer gap-1.5 px-4 py-3 text-left outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="flex flex-wrap items-center gap-2"><DocumentStatusChip doc={doc} view="owner" /></span>
-            <span className="break-words text-xs text-muted-foreground">{[doc.title, doc.document_number ? `No. ${doc.document_number}` : '', expiryLine(doc), doc.project_id != null ? ctx.projects.find(project => project.id === String(doc.project_id))?.name : ''].filter(Boolean).join(' · ')}</span>
-            <ExpiredFlag doc={doc} />
-          </button>
-        </li>)}</ul> : <p className="px-4 pt-2 text-sm text-muted-foreground">Not added yet.</p>}
-        <div className="p-4 pt-3">{mayManage && <Button type="button" variant="outline" className="min-h-11" aria-label={`Add ${type.label}`} onClick={() => setAdding(type.doc_type)}><Plus /> {list.length ? 'Add another' : 'Add'}</Button>}</div>
-      </li>; })}</ul>}
+      : groups.required.length ? <>{cards(groups.required.map(item => item.type))}{groups.other.length > 0 && <details><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Other documents you can add</summary>{cards(groups.other)}</details>}</> : cards(types)}
     <ComplianceDocumentSheet id={open} view="owner" ctx={ctx} types={types} onClose={() => setOpen(null)} onChanged={reload} />
-    <DocumentFormSheet open={adding !== null} editing={null} defaultType={adding ?? ''} ctx={ctx} types={types} onClose={() => setAdding(null)} onSaved={doc => { setAdding(null); reload(); setOpen(doc.document_id); }} />
+    <DocumentFormSheet open={adding !== null} editing={null} defaultType={adding ?? ''} ctx={ctx} types={groups.ordered} onClose={() => setAdding(null)} onSaved={doc => { setAdding(null); reload(); setOpen(doc.document_id); }} />
   </div>;
 }
 

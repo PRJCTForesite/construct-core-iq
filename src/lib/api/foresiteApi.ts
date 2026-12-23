@@ -140,7 +140,7 @@ export type DefectsApi = ReturnType<typeof createDefectsApi>;
 /** Trade compliance: trades keep insurance, licences, tickets and SWMS; builders review them and set what each project needs. */
 export type ApiComplianceType = { doc_type: string; label: string; per_project?: boolean | null };
 export type ComplianceExpiry = 'no_expiry' | 'valid' | 'expiring_soon' | 'expired';
-export type ComplianceReview = { reviewing_org_id?: ApiId | null; status: 'approved' | 'rejected' | string; reason?: string | null; reviewed_at?: string | null };
+export type ComplianceReview = { reviewing_org_id?: ApiId | null; reviewing_org_name?: string | null; status: 'approved' | 'rejected' | string; reason?: string | null; reviewed_at?: string | null };
 export type ApiComplianceDocument = {
   document_id: ApiId; owner_org_id?: ApiId | null; owner_name?: string | null; doc_type: string; label?: string | null; title?: string | null; document_number?: string | null;
   issued_at?: string | null; expires_at?: string | null; project_id?: ApiId | null; file_status?: string | null; filename?: string | null; size_bytes?: number | null; uploaded_at?: string | null;
@@ -155,6 +155,10 @@ export type ApiTradeCompliance = { organisation_id: ApiId; name?: string | null;
 export type ApiProjectCompliance = { project_id?: ApiId; trades?: ApiTradeCompliance[] | null };
 export type ApiRequirement = { doc_type: string; label?: string | null; required?: boolean | null };
 export type ApiRequirements = { project_id?: ApiId; customised?: boolean | null; requirements?: ApiRequirement[] | null };
+export type ApiMyRequirements = {
+  builders: { builder_org_id: ApiId; builder_name: string; projects: { project_id: ApiId; project_name: string; required: { doc_type: string; label: string }[] }[] }[];
+  required_anywhere: { doc_type: string; label: string }[];
+};
 export type ApiOverride = { missing?: string[] | null; reason?: string | null; approved_by?: unknown; created_at?: string | null };
 
 export function createComplianceApi(client: ApiClient) {
@@ -163,6 +167,7 @@ export function createComplianceApi(client: ApiClient) {
   const org = (projectId: ApiId, orgId: ApiId) => `${project(projectId)}/compliance/${encodeURIComponent(String(orgId))}`;
   return {
     types: async () => unwrapList<ApiComplianceType>(await client.get<unknown>('/compliance/types'), 'types'),
+    myRequirements: () => client.get<ApiMyRequirements>('/compliance/my-requirements'),
     documents: async (docType?: string) => unwrapList<ApiComplianceDocument>(await client.get<unknown>(docType ? `/compliance/documents?doc_type=${encodeURIComponent(docType)}` : '/compliance/documents'), 'documents'),
     document: (id: ApiId) => client.get<ApiComplianceDocument>(one(id)),
     createDocument: (body: ComplianceDocumentBody) => client.post<ApiComplianceDocument>('/compliance/documents', body),
@@ -183,4 +188,5 @@ export function createComplianceApi(client: ApiClient) {
     overrides: async (projectId: ApiId, orgId: ApiId) => unwrapList<ApiOverride>(await client.get<unknown>(`${org(projectId, orgId)}/overrides`), 'overrides'),
   };
 }
-export type ComplianceApi = ReturnType<typeof createComplianceApi>;
+/** The sample adapter keeps its existing calls; myRequirements is live-only. */
+export type ComplianceApi = Omit<ReturnType<typeof createComplianceApi>, 'myRequirements'>;

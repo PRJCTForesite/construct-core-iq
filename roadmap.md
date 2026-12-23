@@ -205,6 +205,7 @@
 - [ ] Try one real defect against the hosted server (it now answers the Defects addresses; only stand-in replies checked so far)
 
 # Trade Compliance (Dec 2026)
+- [x] Live review builder names and required-first document cards with builder attribution, collapsed optional types and required-first Add document choices; tests and desktop/phone checks with stand-in replies
 - [x] Compliance page: Our documents (cards per type, add, replace, edit, delete) and Trades to review (review queue, expiring soon), with the menu badge
 - [x] Project Compliance tab: trade companies, what's required, company details with hiring decisions
 - [x] Defect assignment: compliance-blocked sheet with Approve hiring anyway

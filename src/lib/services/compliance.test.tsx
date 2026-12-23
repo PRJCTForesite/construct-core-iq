@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ApiError, createApiClient } from '@/lib/api/apiClient';
-import { createComplianceApi, type ApiComplianceDocument, type UploadSlot } from '@/lib/api/foresiteApi';
+import { createComplianceApi, type ApiComplianceDocument, type ApiMyRequirements, type UploadSlot } from '@/lib/api/foresiteApi';
 import { BlockedDetails, DocumentStatusChip, OverrideActions, RejectActions, StateChip } from '@/components/platform/ComplianceParts';
 import { buildUploadForm, MAX_FILE_BYTES } from './documentFiles';
-import { approveHiringAnyway, ASK_APPROVER, blockedFromError, blockedLines, canManageDocuments, canReview, checkComplianceFile, companyChip, complianceErrorMessage, createDocumentBody, documentStatus, emptyComplianceForm, expiredFlag, expiryChipDate, reasonIssue, sampleComplianceApi, stateChip, updateDocumentBody, uploadComplianceFile } from './compliance';
+import { approveHiringAnyway, ASK_APPROVER, blockedFromError, blockedLines, canManageDocuments, canReview, checkComplianceFile, COMPLIANCE_TYPES, companyChip, complianceErrorMessage, createDocumentBody, documentStatus, emptyComplianceForm, expiredFlag, expiryChipDate, myDocumentTypes, reasonIssue, reviewingBuilderName, sampleComplianceApi, stateChip, updateDocumentBody, uploadComplianceFile } from './compliance';
 
 const API = 'https://api.example.com';
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -13,6 +13,42 @@ const slot: UploadSlot = { upload_id: 44, method: 'POST', url: '/compliance/uplo
 const file = (name = 'policy.pdf', size = 10) => new File([new Uint8Array(size)], name);
 const blockedError = () => new ApiError('blocked', 409, { code: 'compliance_blocked', message: 'Coastal Plumbing cannot be hired until its documents are in order.', missing: ['workers_comp', 'white_card'], items: [{ doc_type: 'public_liability', label: 'Public liability insurance', state: 'expired' }, { doc_type: 'workers_comp', label: 'Workers compensation', state: 'missing' }, { doc_type: 'trade_licence', label: 'Trade licence', state: 'ok' }] });
 const noop = () => {};
+
+describe('live builder requirements', () => {
+  const white = { doc_type: 'white_card', label: 'White card' };
+  const swms = { doc_type: 'swms', label: 'SWMS' };
+  const requirements: ApiMyRequirements = { required_anywhere: [white, swms], builders: [
+    { builder_org_id: 7, builder_name: 'Builder Co', projects: [{ project_id: 1, project_name: 'One', required: [white, swms] }, { project_id: 2, project_name: 'Two', required: [white] }] },
+    { builder_org_id: 8, builder_name: 'Second Builder', projects: [{ project_id: 3, project_name: 'Three', required: [white] }] },
+  ] };
+  it('shows a review name with the old fallback when missing', () => {
+    expect(reviewingBuilderName({ reviewing_org_id: 7, reviewing_org_name: 'Builder Co', status: 'approved' })).toBe('Builder Co');
+    expect(reviewingBuilderName({ reviewing_org_id: 7, status: 'approved' })).toBe('Builder 7');
+    expect(reviewingBuilderName({ reviewing_org_id: 7, reviewing_org_name: ' ', status: 'approved' })).toBe('Builder 7');
+    expect(reviewingBuilderName({ status: 'approved' })).toBe('Builder');
+  });
+  it('fetches the new requirements reply unchanged', async () => {
+    const calls: string[] = [];
+    const api = createComplianceApi(createApiClient({ baseUrl: API, fetch: async input => { calls.push(String(input)); return reply(200, requirements); } }));
+    expect(await api.myRequirements()).toEqual(requirements);
+    expect(calls).toEqual([`${API}/compliance/my-requirements`]);
+  });
+  it('leads with required types and lists only the builders requiring each, once per builder', () => {
+    const grouped = myDocumentTypes(COMPLIANCE_TYPES, requirements);
+    expect(grouped.required.map(item => [item.type.doc_type, item.builders])).toEqual([['white_card', ['Builder Co', 'Second Builder']], ['swms', ['Builder Co']]]);
+    expect(grouped.ordered.slice(0, 2).map(type => type.doc_type)).toEqual(['white_card', 'swms']);
+    expect(grouped.ordered.find(type => type.doc_type === 'swms')?.per_project).toBe(true);
+    expect(grouped.other.map(type => type.doc_type)).not.toContain('white_card');
+    expect(grouped.other.map(type => type.doc_type)).not.toContain('swms');
+  });
+  it('retains all existing types for empty requirements and sample mode', () => {
+    for (const value of [null, { builders: [], required_anywhere: [] }]) {
+      const grouped = myDocumentTypes(COMPLIANCE_TYPES, value);
+      expect(grouped.required).toEqual([]);
+      expect(grouped.ordered).toEqual(COMPLIANCE_TYPES);
+    }
+  });
+});
 
 describe('status colours per state', () => {
   it('gives each project state its colour: green, amber, grey, red', () => {

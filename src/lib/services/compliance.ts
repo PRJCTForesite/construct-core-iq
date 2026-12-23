@@ -1,6 +1,6 @@
 /** Trade compliance rules: status wording and colours, who may do what, file checks, the hire gate and sample records. */
 import { ApiError, apiErrorDetail, apiErrorRecord, isApiErrorCode } from '@/lib/api/apiClient';
-import type { ApiComplianceDocument, ApiComplianceItem, ApiComplianceType, ApiId, ApiOverride, ApiProjectCompliance, ApiRequirement, ApiTradeCompliance, ComplianceApi, ComplianceDocumentBody, ComplianceReview, UploadSlot } from '@/lib/api/foresiteApi';
+import type { ApiComplianceDocument, ApiComplianceItem, ApiComplianceType, ApiId, ApiMyRequirements, ApiOverride, ApiProjectCompliance, ApiRequirement, ApiTradeCompliance, ComplianceApi, ComplianceDocumentBody, ComplianceReview, UploadSlot } from '@/lib/api/foresiteApi';
 import { formatAuDate, toIsoDay } from '@/lib/form-kit';
 import { fileExtension, formatBytes, MAX_FILE_BYTES, sendToSlot, type SendFile } from './documentFiles';
 import type { ChipTone } from './defects';
@@ -15,6 +15,24 @@ const words = (value: string) => value.replace(/_/g, ' ').replace(/^./, letter =
 /** The server's label for a document type, falling back to the built-in names. */
 export const typeLabel = (types: readonly ApiComplianceType[], docType: string, own?: string | null) => own?.trim() || types.find(type => type.doc_type === docType)?.label || COMPLIANCE_TYPES.find(type => type.doc_type === docType)?.label || words(docType || 'Document');
 export const isPerProject = (types: readonly ApiComplianceType[], docType: string) => Boolean((types.find(type => type.doc_type === docType) ?? COMPLIANCE_TYPES.find(type => type.doc_type === docType))?.per_project);
+
+export const reviewingBuilderName = (review: ComplianceReview) => review.reviewing_org_name?.trim() || (review.reviewing_org_id != null ? `Builder ${review.reviewing_org_id}` : 'Builder');
+/** Required types follow the server's union; builder names are deduplicated across projects. */
+export function myDocumentTypes(types: readonly ApiComplianceType[], requirements: ApiMyRequirements | null) {
+  const seen = new Set<string>();
+  const required = (requirements?.required_anywhere ?? []).flatMap(item => {
+    if (seen.has(item.doc_type)) return [];
+    seen.add(item.doc_type);
+    const type = { ...types.find(type => type.doc_type === item.doc_type), doc_type: item.doc_type, label: item.label };
+    const builders = new Map<string, string>();
+    for (const builder of requirements?.builders ?? []) {
+      if (builder.projects.some(project => project.required.some(doc => doc.doc_type === item.doc_type))) builders.set(String(builder.builder_org_id), builder.builder_name);
+    }
+    return [{ type, builders: [...builders.values()] }];
+  });
+  const other = types.filter(type => !seen.has(type.doc_type));
+  return { required, other, ordered: [...required.map(item => item.type), ...other] };
+}
 
 const days = (count: number | null | undefined) => (typeof count === 'number' && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : null);
 export const expiresIn = (count: number | null | undefined) => { const left = days(count); return left === null ? 'Expiring soon' : left === 0 ? 'Expires today' : `Expires in ${left} day${left === 1 ? '' : 's'}`; };
