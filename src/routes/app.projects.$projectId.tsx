@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { PROJECT_DETAIL, PROJECT_ROWS } from "@/content/app";
 import { money, projectValueHidden } from "@/content/platform";
 import { DocumentsLive } from "@/components/platform/DocumentsLive";
+import { DefectsLivePanel } from "@/components/platform/DefectsLive";
 import { ProjectTeamLive } from "@/components/platform/ProjectTeamLive";
 
 export const Route = createFileRoute("/app/projects/$projectId")({
@@ -106,7 +107,7 @@ function ProjectDetailPage() {
       </div>
 
 
-      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : liveMode ? <div className="grid gap-4 lg:grid-cols-2"><Panel title="Completion"><Ring value={project.completion} label={`${project.completion}%`} sub="complete"/><p className="mt-4 text-sm text-muted-foreground">Progress supplied by your Foresite server.</p></Panel>{remote&&<ProjectTeamLive projectId={remote.id}/>}<Panel title="Activity"><ul className="divide-y divide-border">{activity.map(r=><li key={r.id} className="py-3"><ItemButton record={r}/><p className="text-xs text-muted-foreground">{r.status} · {r.person}</p></li>)}</ul>{!activity.length&&<p className="text-sm text-muted-foreground">No task activity recorded.</p>}</Panel><Panel title="Project insights"><p className="text-sm text-muted-foreground">Health, budget, photos and insights are not connected yet.</p></Panel></div> : <>
+      {tab === "Documents" && remote ? <DocumentsLive projectId={remote.id} /> : tab === "Defects" && remote && liveMode ? <DefectsLivePanel projectId={remote.id} /> : tab !== "Overview" ? <ProjectTab project={project.name} tab={tab} /> : liveMode ? <div className="grid gap-4 lg:grid-cols-2"><Panel title="Completion"><Ring value={project.completion} label={`${project.completion}%`} sub="complete"/><p className="mt-4 text-sm text-muted-foreground">Progress supplied by your Foresite server.</p></Panel>{remote&&<ProjectTeamLive projectId={remote.id}/>}<Panel title="Activity"><ul className="divide-y divide-border">{activity.map(r=><li key={r.id} className="py-3"><ItemButton record={r}/><p className="text-xs text-muted-foreground">{r.status} · {r.person}</p></li>)}</ul>{!activity.length&&<p className="text-sm text-muted-foreground">No task activity recorded.</p>}</Panel><Panel title="Project insights"><p className="text-sm text-muted-foreground">Health, budget, photos and insights are not connected yet.</p></Panel></div> : <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
         <Panel title="Completion">
           <div className="flex flex-col items-center gap-5">

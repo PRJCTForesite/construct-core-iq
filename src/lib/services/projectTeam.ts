@@ -36,7 +36,8 @@ export function createProjectTeamApi(client: ApiClient) {
   const base = (projectId: string | number) => `/projects/${encodeURIComponent(String(projectId))}`;
   return {
     team: async (projectId: string | number) => teamFromApi(await client.get<unknown>(`${base(projectId)}/team`)),
-    guestUsage: (projectId: string | number) => client.get<GuestUsage>(`${base(projectId)}/guest-usage`),
+    /** Null when the reply has no client and trade figures, so the places meter is simply left out. */
+    guestUsage: async (projectId: string | number): Promise<GuestUsage | null> => { const reply = await client.get<GuestUsage | null>(`${base(projectId)}/guest-usage`); return typeof reply?.clients?.limit === 'number' && typeof reply?.trades?.limit === 'number' ? reply : null; },
     /** user_id must be a number; role is one of TEAM_ROLES. */
     add: (projectId: string | number, userId: string, role: string) => client.post<unknown>(`${base(projectId)}/team`, { user_id: Number(userId), role }),
     /** People in the signed-in company who can be added to a project. */

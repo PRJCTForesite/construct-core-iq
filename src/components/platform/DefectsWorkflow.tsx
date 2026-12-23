@@ -10,8 +10,18 @@ import { isoDay } from '@/lib/dashboard-live';
 import { formatAuDate } from '@/lib/form-kit';
 import { usePlatform } from './PlatformProvider';
 import { ModuleFrame, Filters } from './ModuleFrame';
+import { DefectsLive, type DefectFilters } from './DefectsLive';
+import { summaryKeyFromLabel, SUMMARY_BOXES, STATUS_FILTERS } from '@/lib/services/defects';
 const route=getRouteApi('/app/defects');
-export function DefectsWorkflow(){
+/** Live mode: filters live in the page address so a filtered list or an open defect can be linked to. */
+function DefectsLivePage(){
+ const store=usePlatform();const search=route.useSearch();const navigate=route.useNavigate();
+ const projects=store.records.flatMap(r=>r.kind==='Project'&&r.remote?[{id:String(r.remote.id),name:r.title}]:[]);
+ const filters:DefectFilters={project:projects.find(p=>p.name===search.project)?.id??'',status:STATUS_FILTERS.some(s=>s.value===search.status)?search.status??'':'',mine:search.mine==='1',box:summaryKeyFromLabel(search.filter),open:search.defect??null};
+ return <DefectsLive filters={filters} onFilters={next=>navigate({search:prev=>({...prev,project:projects.find(p=>p.id===next.project)?.name,status:next.status||undefined,mine:next.mine?'1':undefined,filter:SUMMARY_BOXES.find(b=>b.key===next.box)?.label,defect:next.open??undefined})})}/>;
+}
+export function DefectsWorkflow(){const identity=useLiveIdentity();return identity!==null?<DefectsLivePage/>:<DefectsSample/>;}
+function DefectsSample(){
  const store=usePlatform();const identity=useLiveIdentity();const live=identity!==null;const today=live?isoDay(new Date()):SAMPLE_DAY;
  const search=route.useSearch();const navigate=route.useNavigate();const q=search.q??'';const project=search.project??'All projects';const state=search.status??'All statuses';const filter=search.filter??'';
  const all=live?[]:store.records.filter(r=>r.kind==='Defect');

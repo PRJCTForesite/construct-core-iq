@@ -83,3 +83,56 @@ export function createDocumentsApi(client: ApiClient) {
 }
 export type DocumentsApi = ReturnType<typeof createDocumentsApi>;
 export type { ApiId };
+
+/** Defects: reported, fixed by a trade with a photo, then signed off by the builder (and the client when required). */
+export type DefectPriority = 'low' | 'medium' | 'high' | 'critical';
+export type DefectStatus = 'open' | 'in_progress' | 'fixed' | 'closed';
+export type DefectAction = 'edit' | 'delete' | 'mark_fixed' | 'approve' | 'send_back';
+export type ApiDefect = {
+  defect_id: ApiId; project_id: ApiId; title: string; description?: string | null; area?: string | null; specific_location?: string | null; defect_type?: string | null;
+  priority: DefectPriority; status: DefectStatus; reported_by_user_id?: ApiId | null; reported_at?: string | null; assigned_org_id?: ApiId | null; assigned_user_id?: ApiId | null;
+  target_completion?: string | null; due_date?: string | null; days_overdue?: number | null; fix_description?: string | null; fixed_at?: string | null;
+  builder_approved_at?: string | null; client_approved_at?: string | null; client_approval_required?: boolean | null; closed_at?: string | null; photo_count?: number | null;
+  /** What the signed-in person may do with this defect. Buttons follow this list, never the role. */
+  actions?: DefectAction[] | null;
+};
+export type ApiDefectSummary = { overdue_7_days: number; overdue_14_days: number; critical: number; awaiting_signoff: number; open_total: number };
+export type DefectBody = { project_id?: ApiId; title?: string; description?: string | null; area?: string | null; specific_location?: string | null; defect_type?: string | null; priority?: DefectPriority; assigned_org_id?: ApiId | null; assigned_user_id?: ApiId | null; target_completion?: string | null; status?: 'open' | 'in_progress' };
+export type DefectEventKind = 'reported' | 'assigned' | 'marked_fixed' | 'approved_builder' | 'approved_client' | 'sent_back' | 'closed';
+export type ApiDefectEvent = { event_id: ApiId; kind: DefectEventKind | string; user_id?: ApiId | null; note?: string | null; created_at?: string | null };
+export type DefectPhotoKind = 'report' | 'fix';
+/** `url` lasts five minutes: asked for again whenever a photo is shown and never kept. */
+export type ApiDefectPhoto = { photo_id: ApiId; kind: DefectPhotoKind; filename: string; size_bytes?: number | null; uploaded_at?: string | null; url: string; expires_at?: string | null };
+export type DefectListQuery = { projectId?: ApiId | undefined; status?: string | undefined; assignedToMe?: boolean | undefined };
+
+export function defectListPath(query: DefectListQuery = {}): string {
+  const params = new URLSearchParams();
+  if (query.projectId !== undefined && query.projectId !== '') params.set('project_id', String(query.projectId));
+  if (query.status) params.set('status', query.status);
+  if (query.assignedToMe) params.set('assigned_to_me', 'true');
+  const text = params.toString();
+  return text ? `/defects?${text}` : '/defects';
+}
+
+export function createDefectsApi(client: ApiClient) {
+  const one = (id: ApiId) => path('defects', id);
+  return {
+    list: async (query: DefectListQuery = {}) => unwrapList<ApiDefect>(await client.get<unknown>(defectListPath(query)), 'defects'),
+    listForProject: async (projectId: ApiId) => unwrapList<ApiDefect>(await client.get<unknown>(`${path('projects', projectId)}/defects`), 'defects'),
+    summary: (projectId?: ApiId) => client.get<ApiDefectSummary>(projectId === undefined || projectId === '' ? '/defects/summary' : `/defects/summary?project_id=${encodeURIComponent(String(projectId))}`),
+    get: (id: ApiId) => client.get<ApiDefect>(one(id)),
+    create: (body: DefectBody) => client.post<ApiDefect>(path('defects'), body),
+    update: (id: ApiId, body: DefectBody) => client.put<ApiDefect>(one(id), body),
+    remove: (id: ApiId) => client.delete<unknown>(one(id)),
+    markFixed: (id: ApiId, fixDescription: string) => client.post<ApiDefect>(`${one(id)}/mark-fixed`, { fix_description: fixDescription }),
+    approve: (id: ApiId) => client.post<ApiDefect>(`${one(id)}/approve`, {}),
+    sendBack: (id: ApiId, reason: string) => client.post<ApiDefect>(`${one(id)}/send-back`, { reason }),
+    history: async (id: ApiId) => unwrapList<ApiDefectEvent>(await client.get<unknown>(`${one(id)}/history`), 'history'),
+    photos: async (id: ApiId) => unwrapList<ApiDefectPhoto>(await client.get<unknown>(`${one(id)}/photos`), 'photos'),
+    startPhotoUpload: (id: ApiId, body: { filename: string; size_bytes: number; kind: DefectPhotoKind }) => client.post<UploadSlot>(`${one(id)}/photos/uploads`, body),
+    completePhotoUpload: (id: ApiId, uploadId: ApiId) => client.post<unknown>(`${one(id)}/photos/uploads/${encodeURIComponent(String(uploadId))}/complete`, {}),
+    /** Companies taking part in a project; the reply is read by companiesFromApi. */
+    projectOrganisations: (projectId: ApiId) => client.get<unknown>(`${path('projects', projectId)}/organisations`),
+  };
+}
+export type DefectsApi = ReturnType<typeof createDefectsApi>;

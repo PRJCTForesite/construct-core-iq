@@ -8,7 +8,7 @@ import { DEFECT_COLUMNS } from "@/content/app";
 
 export const Route = createFileRoute("/app/defects")({
   staticData: { sitemap: false },
-  validateSearch: (s: Record<string, unknown>): {q?:string|undefined;project?:string|undefined;status?:string|undefined;filter?:string|undefined} => ({...(typeof s['q']==='string'?{q:s['q']}:{}),...(typeof s['project']==='string'?{project:s['project']}:{}),...(typeof s['status']==='string'?{status:s['status']}:{}),...(typeof s['filter']==='string'?{filter:s['filter']}:{})}),
+  validateSearch: (s: Record<string, unknown>): {q?:string|undefined;project?:string|undefined;status?:string|undefined;filter?:string|undefined;mine?:string|undefined;defect?:string|undefined} => ({...(s['mine']==='1'||s['mine']===1||s['mine']===true?{mine:'1'}:{}),...(typeof s['defect']==='string'||typeof s['defect']==='number'?{defect:String(s['defect'])}:{}),...(typeof s['q']==='string'?{q:s['q']}:{}),...(typeof s['project']==='string'?{project:s['project']}:{}),...(typeof s['status']==='string'?{status:s['status']}:{}),...(typeof s['filter']==='string'?{filter:s['filter']}:{})}),
   head: () => ({
     meta: [
       { property: "og:title", content: "Defects \u2014 Foresite OS" },

@@ -1,4 +1,5 @@
 import { WeatherPlaceholder } from './DashboardTiles';
+import { DefectsLiveTile } from './DefectsWidget';
 import { ItemButton } from '@/components/platform/ItemActions';
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -203,6 +204,8 @@ function Alerts({ data, title, size }: TileProps & { data: Fields }) {
 
 /** One live widget: loading, error with retry, "Coming soon", or the real figures. */
 export function LiveTile({ id, title, size, overview, onRetry }: TileProps & { id: WidgetId; overview: OverviewState; onRetry: () => void }) {
+  // Defects have their own server calls, so this widget does not wait on the overview.
+  if (id === "defects-count") return <DefectsLiveTile title={title} size={size} />;
   if (overview.status === "loading") return <LoadingTile title={title} size={size} />;
   if (overview.status === "error") return <ErrorTile title={title} size={size} onRetry={onRetry} />;
   const entry = widgetEntry(overview.data, id);

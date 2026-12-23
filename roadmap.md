@@ -197,4 +197,9 @@
 - [x] Project-grouped defects with summary filters; client links and trade profiles/dashboard
 - [x] Correct orange highlights and readable text; retain Deep Teal theme
 - [x] Desktop/mobile checks, stand-in live replies and all 309 tests
-- [ ] Website LinkedIn/Facebook/Instagram links — waiting for the user's exact profile URLs
+- [x] Website LinkedIn/Facebook/Instagram links in the footer
+
+# Live Defects (Dec 2026)
+- [x] Defects page, detail, sign-off, photos, history, create/edit form and dashboard widget on the real Defects calls
+- [x] Tests for summary numbers, action buttons, mark-fixed rule, photo upload order and error messages
+- [ ] Try it against the hosted server once it has the Defects addresses (they returned "not found" on 23 Dec; only stand-in replies checked)
